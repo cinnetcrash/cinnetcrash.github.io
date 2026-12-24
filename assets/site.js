@@ -263,6 +263,57 @@
     $('genome').innerHTML = s;
   }
 
+  /* ------------------------------------------------- console and coverage */
+  var LINKS = [
+    ['orcid', 'https://orcid.org/0000-0002-8996-7028'],
+    ['scholar', 'https://scholar.google.com.hk/citations?user=-OZz_i8AAAAJ'],
+    ['github', 'https://github.com/cinnetcrash'],
+    ['linkedin', 'https://www.linkedin.com/in/gultekinunal/'],
+    ['youtube', 'https://www.youtube.com/@microbialbioinformatics']
+  ];
+  function consoleLines() {
+    return [
+      ['whoami', esc(L(['veterinary microbiologist, bioinformatician (DVM, MSc, PhD)', 'veteriner mikrobiyolog, biyoinformatikçi (DVM, MSc, PhD)']))],
+      ['ls research/', 'phage-genomics/&nbsp; amr/&nbsp; genomic-surveillance/&nbsp; one-health/'],
+      ['ls links/', LINKS.map(function (l) { return '<a href="' + l[1] + '" target="_blank" rel="me noopener">' + l[0] + '</a>'; }).join('')]
+    ];
+  }
+  var typed = false;
+  function renderConsole(animate) {
+    var box = $('console'), lines = consoleLines();
+    var still = !animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (still) {
+      box.innerHTML = lines.map(function (l) { return '<div class="cmd">' + l[0] + '</div><div>' + l[1] + '</div>'; }).join('') + '<div class="cmd"><span class="caret"></span></div>';
+      typed = true; return;
+    }
+    box.innerHTML = '';
+    var i = 0;
+    (function next() {
+      if (i >= lines.length) { box.insertAdjacentHTML('beforeend', '<div class="cmd"><span class="caret"></span></div>'); typed = true; return; }
+      var cmd = document.createElement('div'); cmd.className = 'cmd'; box.appendChild(cmd);
+      var text = lines[i][0], n = 0;
+      (function key() {
+        cmd.innerHTML = esc(text.slice(0, n)) + '<span class="caret"></span>';
+        if (n++ < text.length) return setTimeout(key, 55);
+        setTimeout(function () {
+          cmd.textContent = text;
+          box.insertAdjacentHTML('beforeend', '<div>' + lines[i][1] + '</div>');
+          i++; setTimeout(next, 260);
+        }, 220);
+      })();
+    })();
+  }
+
+  function drawCoverage() { // read-depth track closing the hero
+    var rand = rng(7), d = 'M0 70', h = 26, x, bars = 150, w = 1200 / bars;
+    for (x = 0; x < bars; x++) {
+      h = Math.max(6, Math.min(62, h + (rand() - 0.5) * 14));
+      var dip = (x > 52 && x < 58) ? 0.25 : 1; // one low-coverage region, as every real run has
+      d += 'V' + (70 - h * dip).toFixed(1) + 'h' + w;
+    }
+    $('cov').innerHTML = '<path d="' + d + 'V70Z" fill="#141D48"/><path d="' + d + '" fill="none" stroke="#3A4687" stroke-width="1" vector-effect="non-scaling-stroke"/>';
+  }
+
   /* ------------------------------------------------------------- sections */
   function renderLists() {
     $('tags').innerHTML = TAGS.map(function (t) {
@@ -354,6 +405,7 @@
     document.title = lang === 'tr' ? 'Gültekin Ünal, mikrobiyal genomik ve biyoinformatik' : 'Gültekin Ünal, microbial genomics and bioinformatics';
     renderLists();
     renderVideos();
+    if (typed) renderConsole(false);
   }
 
   /* ----------------------------------------------------------------- init */
@@ -362,7 +414,9 @@
   lang = saved || ((navigator.language || '').toLowerCase().indexOf('tr') === 0 ? 'tr' : 'en');
 
   drawGenome();
+  drawCoverage();
   setLang(lang);
+  renderConsole(true);
   showPoster(vCurrent);
   $('year').textContent = new Date().getFullYear();
 

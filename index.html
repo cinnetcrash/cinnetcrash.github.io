@@ -16,7 +16,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23070B1F'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%235BE7FF' stroke-width='6' stroke-dasharray='70 12 26 18'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23FF5C8A'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Figtree:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Figtree:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/site.css">
 <script type="application/ld+json">
 {
@@ -65,25 +65,22 @@
 <section class="hero">
   <div class="hero-text">
     <p class="affil"><span class="dot"></span><span data-tr="Danimarka Teknik Üniversitesi (DTU)">Technical University of Denmark (DTU)</span></p>
-    <h1>Gültekin<br>Ünal</h1>
-    <p class="degrees">DVM, MSc, PhD</p>
+    <h1 aria-label="Gültekin Ünal">
+      <span class="row" aria-hidden="true"><span class="bg">G</span><span>Ü</span><span>L</span><span class="bt">T</span><span>E</span><span>K</span><span>I</span><span>N</span></span>
+      <span class="row" aria-hidden="true"><span>Ü</span><span>N</span><span class="ba">A</span><span>L</span><span class="gap">-</span><span class="gap">-</span><span class="gap">-</span><span class="gap">-</span></span>
+    </h1>
     <p class="lede" data-tr="Bakteri ve faj genomlarını okuyorum: antimikrobiyal direnci ve salgınları hayvan, gıda ve insan arasında izlemek için.">I read bacterial and phage genomes to track antimicrobial resistance and outbreaks across animals, food and people.</p>
     <div class="cta">
       <a class="btn solid" href="#publications" data-tr="Yayınları gör">See publications</a>
       <a class="btn" href="#videos" data-tr="Videoları izle">Watch the videos</a>
     </div>
-    <ul class="ids">
-      <li><a href="https://orcid.org/0000-0002-8996-7028" rel="me noopener" target="_blank">ORCID</a></li>
-      <li><a href="https://scholar.google.com.hk/citations?user=-OZz_i8AAAAJ" rel="me noopener" target="_blank">Google Scholar</a></li>
-      <li><a href="https://github.com/cinnetcrash" rel="me noopener" target="_blank">GitHub</a></li>
-      <li><a href="https://www.linkedin.com/in/gultekinunal/" rel="me noopener" target="_blank">LinkedIn</a></li>
-      <li><a href="https://www.youtube.com/@microbialbioinformatics" rel="me noopener" target="_blank">YouTube</a></li>
-    </ul>
+    <div class="console" id="console" aria-live="off"></div>
   </div>
   <div class="hero-map">
     <svg id="genome" viewBox="0 0 600 600" role="img" aria-label="Circular genome map used as site navigation"></svg>
     <p class="map-note" data-tr="Bu sitenin haritası bir genom haritası. Bir gene tıklayın.">This site's map is a genome map. Pick a gene.</p>
   </div>
+<svg class="cov" id="cov" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true"></svg>
 </section>
 
 <section id="about" class="sec">
