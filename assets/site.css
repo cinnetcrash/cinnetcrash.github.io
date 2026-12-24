@@ -193,7 +193,7 @@ html[lang="en"] .lang [data-l="en"], html[lang="tr"] .lang [data-l="tr"] { backg
 .vlist button[aria-current="true"] { color: #fff; background: rgba(255, 255, 255, .1); box-shadow: inset 2px 0 0 var(--acc); }
 
 /* Marquee */
-.marquee { overflow: hidden; margin-top: clamp(5rem, 10vw, 9rem); padding: .2em 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font: 800 clamp(2.4rem, 7.5vw, 6.5rem)/1.1 var(--display); letter-spacing: -.055em; color: transparent; -webkit-text-stroke: 1px rgba(255, 255, 255, .55); }
+.marquee { overflow: hidden; margin-top: 0; padding: .2em 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font: 800 clamp(2.4rem, 7.5vw, 6.5rem)/1.1 var(--display); letter-spacing: -.055em; color: transparent; -webkit-text-stroke: 1px rgba(255, 255, 255, .55); }
 .marquee-in { display: flex; width: max-content; will-change: transform; animation: slide 44s linear infinite; }
 .marquee span { white-space: nowrap; padding-right: .5em; }
 .marquee span:nth-child(3n + 1) { color: #fff; -webkit-text-stroke: 0; }

@@ -523,7 +523,7 @@
   window.addEventListener('scroll', progress, { passive: true });
   $('copy').addEventListener('click', function () {
     var b = this, done = function () { b.textContent = '\u2713'; setTimeout(function () { b.textContent = lang === 'tr' ? 'Kopyala' : 'Copy'; }, 1600); };
-    if (navigator.clipboard) navigator.clipboard.writeText('gultekinnunal@gmail.com').then(done, function () {}); 
+    if (navigator.clipboard) navigator.clipboard.writeText('info@gultekinunal.com').then(done, function () {}); 
   });
 
   $('lang').addEventListener('click', function () { setLang(lang === 'tr' ? 'en' : 'tr'); });
