@@ -78,6 +78,8 @@ html[lang="en"] .lang [data-l="en"], html[lang="tr"] .lang [data-l="tr"] { backg
 .hud.br { grid-area: 3 / 2; align-self: end; text-align: right; }
 .hud .k { font: 400 .78rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
 .hud .v { font-weight: 600; font-size: 1rem; }
+.hud .v span { font-weight: 400; color: var(--mute); }
+.hud .v b { font-variant-numeric: tabular-nums; }
 .hud .v::before { content: ""; display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: var(--acc); box-shadow: 0 0 10px var(--acc); margin-right: .55rem; vertical-align: .08em; }
 .role { font: 600 clamp(1.05rem, 1.7vw, 1.4rem)/1.25 var(--display); letter-spacing: -.02em; margin-bottom: .6rem; }
 .lede { color: var(--mute); font-size: 1.05rem; line-height: 1.55; margin-bottom: 1.3rem; }

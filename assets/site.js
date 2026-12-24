@@ -26,9 +26,9 @@
   var XP = [
     { now: true, when: ['Now', 'Şimdi'],
       role: ['Postdoctoral researcher, bioinformatics specialist', 'Doktora sonrası araştırmacı, biyoinformatik uzmanı'],
-      org: ['Technical University of Denmark (DTU)', 'Danimarka Teknik Üniversitesi (DTU)'],
-      what: ['I work on the genomics of bacteria and bacteriophages, with a focus on antimicrobial resistance and food-borne pathogens. My days go into genome assembly and annotation from short and long reads, comparative genomics and phylogenetics. I build the analysis pipelines so that every result can be reproduced, and I turn sequencing data into findings that research and surveillance teams can act on.',
-             'Bakteri ve bakteriyofaj genomiği üzerine çalışıyorum; odağım antimikrobiyal direnç ve gıda kaynaklı patojenler. Günlerim kısa ve uzun okumalardan genom birleştirme ve anotasyon, karşılaştırmalı genomik ve filogenetik ile geçiyor. Her sonucun yeniden üretilebilmesi için analiz iş akışlarını kuruyor, dizileme verisini araştırma ve sürveyans ekiplerinin kullanabileceği bulgulara dönüştürüyorum.'] },
+      org: ['Technical University of Denmark (DTU), group of Rene S. Hendriksen', 'Danimarka Teknik Üniversitesi (DTU), [[Rene S. Hendriksen]] ekibi'],
+      what: ['I work on bacterial genomics in Rene S. Hendriksen\'s team, with a focus on antimicrobial resistance and food-borne pathogens. My days go into genome assembly and annotation from short and long reads, comparative genomics and phylogenetics. I build the analysis pipelines so that every result can be reproduced, and I turn sequencing data into findings that research and surveillance teams can act on.',
+             'Rene S. Hendriksen ekibinde bakteri genomiği üzerine çalışıyorum; odağım antimikrobiyal direnç ve gıda kaynaklı patojenler. Günlerim kısa ve uzun okumalardan genom birleştirme ve anotasyon, karşılaştırmalı genomik ve filogenetik ile geçiyor. Her sonucun yeniden üretilebilmesi için analiz iş akışlarını kuruyor, dizileme verisini araştırma ve sürveyans ekiplerinin kullanabileceği bulgulara dönüştürüyorum.'] },
     { when: ['Mar 2026 –', 'Mart 2026 –'],
       role: ['Member, Mic2Food COST Action', 'Üye, [[Mic2Food]] COST Aksiyonu'],
       org: ['COST, European Cooperation in Science and Technology', 'COST, Avrupa Bilim ve Teknoloji İşbirliği'],
@@ -469,9 +469,11 @@
     $('marquee').innerHTML = one + one;
   }
   function tick() {
-    try {
-      $('clock').textContent = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Copenhagen', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
-    } catch (e) { $('clock').textContent = ''; }
+    [['clock', 'Europe/Copenhagen'], ['clock2', 'Europe/Istanbul']].forEach(function (c) {
+      try {
+        $(c[0]).textContent = new Intl.DateTimeFormat('en-GB', { timeZone: c[1], hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+      } catch (e) { $(c[0]).textContent = ''; }
+    });
   }
   function progress() {
     var max = document.documentElement.scrollHeight - window.innerHeight;
