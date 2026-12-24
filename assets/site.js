@@ -343,10 +343,11 @@
   }
 
   /* --------------------------------------------- 3D phage, reveals, tilt */
+  var hueTarget = 188;
   function phage() { // wireframe bacteriophage, the animal I spend my days with
     var cv = $('phage'), ctx = cv.getContext('2d'), W, H, dpr, px = 0, py = 0, tx = 0, ty = 0, hue = 188, r = rng(42);
     var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var seg = [], pts = [], dust = [], i, j, k, phi = (1 + Math.sqrt(5)) / 2;
+    var seg = [], pts = [], dust = [], proj = [], running = false, i, j, k, phi = (1 + Math.sqrt(5)) / 2;
 
     // head: elongated icosahedron
     var raw = [], HY = -1.55, HR = 0.78;
@@ -383,13 +384,13 @@
       seg.push([v, knee, 1], [knee, foot, 1], [v, [v[0] * 0.8, bot + 0.4, v[2] * 0.8], 0.6]);
       pts.push(knee, foot);
     });
-    for (i = 0; i < 90; i++) dust.push([(r() - 0.5) * 9, (r() - 0.5) * 9, (r() - 0.5) * 6, r()]);
+    for (i = 0; i < 60; i++) dust.push([(r() - 0.5) * 9, (r() - 0.5) * 9, (r() - 0.5) * 6, r()]);
 
-    function size() { dpr = Math.min(2, window.devicePixelRatio || 1); W = window.innerWidth; H = window.innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    function size() { dpr = Math.min(1.5, window.devicePixelRatio || 1); W = window.innerWidth; H = window.innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
     function frame(ms) {
       var sy = window.scrollY, wide = W > 1280, p = Math.min(1, sy / (H * 0.85)), e = p * p * (3 - 2 * p);
       px += (tx - px) * 0.05; py += (ty - py) * 0.05;
-      var target = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--h')) || 188; hue += (target - hue) * 0.05;
+      hue += (hueTarget - hue) * 0.05;
       var ry = (still ? 0.6 : ms * 0.00022) + sy * 0.0028 + px * 0.6, rx = 0.22 + py * 0.3 + Math.sin(sy * 0.0012) * 0.12;
       var cx = W * (wide ? 0.5 + 0.34 * e : 0.5), cy = H * (wide ? 0.5 : 0.47 + 0.03 * e), S = Math.min(W, H) * (wide ? 0.165 : 0.15 + 0.05 * e), f = 7;
       var cyR = Math.cos(ry), syR = Math.sin(ry), cxR = Math.cos(rx), sxR = Math.sin(rx);
@@ -401,28 +402,35 @@
       ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
       dust.forEach(function (d0) {
         var q = P([d0[0], ((d0[1] - sy * 0.002 + (still ? 0 : ms * 0.00004) * (0.4 + d0[3])) % 9 + 13.5) % 9 - 4.5, d0[2]]);
-        ctx.globalAlpha = 0.25 + 0.4 * d0[3]; ctx.fillStyle = 'hsl(' + (hue + 60 * d0[3]) + ' 90% 75%)';
+        ctx.globalAlpha = 0.25 + 0.4 * d0[3]; ctx.fillStyle = 'hsl(' + Math.round(hue + 60 * d0[3]) + ' 90% 75%)';
         ctx.beginPath(); ctx.arc(q[0], q[1], 0.8 + 1.4 * d0[3] * q[3], 0, 6.2832); ctx.fill();
       });
-      var fade = wide ? 1 : 1 - 0.84 * e;
-      ctx.shadowBlur = 14;
-      seg.forEach(function (sg) {
-        var a0 = P(sg[0]), a1 = P(sg[1]), depth = 1 - ((a0[2] + a1[2]) / 2 + 2) / 4, col = 'hsl(' + (hue + (sg[0][1] + 2.4) * 22) + ' 95% 66%)';
-        ctx.globalAlpha = Math.max(0.08, Math.min(1, 0.25 + 0.75 * depth)) * sg[2] * fade;
-        ctx.strokeStyle = col; ctx.shadowColor = col; ctx.lineWidth = (0.7 + 1.5 * depth) * (sg[2] > 0.9 ? 1 : 0.7);
-        ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(a1[0], a1[1]); ctx.stroke();
-      });
-      pts.forEach(function (v) {
-        var q = P(v); ctx.globalAlpha = fade; ctx.fillStyle = '#fff'; ctx.shadowColor = 'hsl(' + hue + ' 95% 70%)';
-        ctx.beginPath(); ctx.arc(q[0], q[1], 2.4 * q[3], 0, 6.2832); ctx.fill();
-      });
-      ctx.shadowBlur = 0; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-      if (!still) requestAnimationFrame(frame);
+      var fade = wide ? 1 : 1 - 0.84 * e, n, sg, a0, a1, q;
+      // project once, then two cheap passes: a wide faint stroke for the glow, a thin bright one on top
+      for (n = 0; n < seg.length; n++) {
+        sg = seg[n]; a0 = P(sg[0]); a1 = P(sg[1]);
+        var depth = 1 - ((a0[2] + a1[2]) / 2 + 2) / 4;
+        proj[n] = [a0[0], a0[1], a1[0], a1[1], Math.max(0.08, Math.min(1, 0.25 + 0.75 * depth)) * sg[2] * fade, (0.7 + 1.5 * depth) * (sg[2] > 0.9 ? 1 : 0.7), 'hsl(' + Math.round(hue + (sg[0][1] + 2.4) * 22) + ' 95% 66%)', sg[2] > 0.5];
+      }
+      for (var pass = 0; pass < 2; pass++) for (n = 0; n < proj.length; n++) {
+        q = proj[n]; if (!pass && !q[7]) continue;
+        ctx.globalAlpha = pass ? q[4] : q[4] * 0.16; ctx.lineWidth = pass ? q[5] : q[5] * 5; ctx.strokeStyle = q[6];
+        ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(q[2], q[3]); ctx.stroke();
+      }
+      ctx.fillStyle = '#fff';
+      for (n = 0; n < pts.length; n++) {
+        q = P(pts[n]); ctx.globalAlpha = 0.25 * fade; ctx.beginPath(); ctx.arc(q[0], q[1], 6 * q[3], 0, 6.2832); ctx.fill();
+        ctx.globalAlpha = fade; ctx.beginPath(); ctx.arc(q[0], q[1], 2.2 * q[3], 0, 6.2832); ctx.fill();
+      }
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      running = !still && !document.hidden;
+      if (running) requestAnimationFrame(frame);
     }
     size(); window.addEventListener('resize', function () { size(); if (still) frame(0); });
     window.addEventListener('pointermove', function (ev) { tx = ev.clientX / W - 0.5; ty = ev.clientY / H - 0.5; });
     if (still) { frame(0); window.addEventListener('scroll', function () { frame(0); }, { passive: true }); }
     else requestAnimationFrame(frame);
+    document.addEventListener('visibilitychange', function () { if (!still && !document.hidden && !running) requestAnimationFrame(frame); });
   }
 
   var revealer = null;
@@ -430,10 +438,10 @@
     if (!('IntersectionObserver' in window)) return;
     if (!revealer) revealer = new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); revealer.unobserve(e.target); } });
-    }, { rootMargin: '0px 0px -8% 0px' });
+    }, { rootMargin: '0px 0px 12% 0px' }); // starts just below the fold, so nothing is ever read half-faded
     document.querySelectorAll('.sec > h2, .foot > h2, .prose p, .side, .timeline li, .pubs li, .grant, .repo, .vwrap, .mailrow').forEach(function (el, i) {
       if (el.classList.contains('rv')) return;
-      el.classList.add('rv'); el.style.transitionDelay = (i % 4) * 60 + 'ms'; revealer.observe(el);
+      el.classList.add('rv'); el.style.transitionDelay = (i % 3) * 40 + 'ms'; revealer.observe(el);
     });
   }
   function tilt() { // cards lean toward the pointer
@@ -462,7 +470,7 @@
   function progress() {
     var max = document.documentElement.scrollHeight - window.innerHeight;
     var p = max > 0 ? Math.min(100, Math.round(window.scrollY / max * 100)) : 0;
-    $('progbar').style.width = p + '%';
+    $('progbar').style.transform = 'scaleX(' + p / 100 + ')';
   }
   function intro() { // one short loading sequence, first visit of the session only
     var box = $('loader'), seen = false;
@@ -528,10 +536,12 @@
       es.forEach(function (en2) {
         if (!en2.isIntersecting) return;
         Object.keys(links).forEach(function (k) { links[k].classList.toggle('on', k === en2.target.id); });
-        document.documentElement.style.setProperty('--h', HUES[en2.target.id] || 188);
+        hueTarget = HUES[en2.target.id] || 188;
+        document.documentElement.style.setProperty('--h', hueTarget);
       });
     }, { rootMargin: '-40% 0px -55% 0px' });
     Object.keys(links).forEach(function (k) { var el = $(k); if (el) io.observe(el); });
+    io.observe(document.querySelector('.hero')); // back at the top: no section is current
   }
 
 })();
