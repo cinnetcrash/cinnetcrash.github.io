@@ -12,11 +12,11 @@
 <meta property="og:description" content="Bacterial and phage genomics, antimicrobial resistance and genomic surveillance. Technical University of Denmark (DTU).">
 <meta property="og:url" content="https://cinnetcrash.github.io/">
 <meta property="og:image" content="https://cinnetcrash.github.io/images/portrait.jpg">
-<meta name="theme-color" content="#F2F4F9">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232B4BFF'/%3E%3Ccircle cx='22' cy='22' r='7' fill='%23fff'/%3E%3Ccircle cx='42' cy='42' r='7' fill='%23FF4D2E'/%3E%3Cpath d='M22 22L42 42' stroke='%23fff' stroke-width='4'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#05060B">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2305060B'/%3E%3Cpath d='M32 8l14 8v14l-14 8-14-8V16zM32 38v12M32 50l-12 8M32 50l12 8' fill='none' stroke='%2345E0FF' stroke-width='3.5' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/site.css">
 <script type="application/ld+json">
 {
@@ -49,7 +49,7 @@
   <p class="l-pct"><span id="lpct">0</span>%</p>
 </div>
 
-<canvas id="helix" aria-hidden="true"></canvas>
+<canvas id="phage" aria-hidden="true"></canvas>
 <div class="progline" aria-hidden="true"><i id="progbar"></i></div>
 
 <header class="bar">
@@ -69,22 +69,27 @@
 <main id="top">
 
 <section class="hero">
-  <p class="chip"><span class="dot"></span><span data-tr="Danimarka Teknik Üniversitesi (DTU)">Technical University of Denmark (DTU)</span></p>
-  <h1 class="name"><span class="ln"><span>Gültekin</span></span><span class="ln"><span>Ünal</span></span></h1>
-  <p class="role" data-tr="Mikrobiyal genomik ve biyoinformatik">Microbial genomics and bioinformatics</p>
-  <p class="lede" data-tr="Bakteri ve faj genomlarını okuyorum: antimikrobiyal direnci ve salgınları hayvan, gıda ve insan arasında izlemek için.">I read bacterial and phage genomes to track antimicrobial resistance and outbreaks across animals, food and people.</p>
-  <div class="cta">
-    <a class="btn solid" href="#publications" data-tr="Yayınları gör">See publications</a>
-    <a class="btn" href="#videos" data-tr="Videoları izle">Watch the videos</a>
+  <h1 class="name" aria-label="Gültekin Ünal"><span class="n1" aria-hidden="true">Gültekin</span><span class="n2" aria-hidden="true">Ünal</span></h1>
+  <div class="hud tl">
+    <p class="k" data-tr="Kurum">Affiliation</p>
+    <p class="v" data-tr="Danimarka Teknik Üniversitesi (DTU)">Technical University of Denmark (DTU)</p>
   </div>
-  <ul class="out" lang="en">
-    <li><a href="https://orcid.org/0000-0002-8996-7028" rel="me noopener" target="_blank">ORCID</a></li>
-    <li><a href="https://scholar.google.com.hk/citations?user=-OZz_i8AAAAJ" rel="me noopener" target="_blank">Google Scholar</a></li>
-    <li><a href="https://github.com/cinnetcrash" rel="me noopener" target="_blank">GitHub</a></li>
-    <li><a href="https://www.linkedin.com/in/gultekinunal/" rel="me noopener" target="_blank">LinkedIn</a></li>
-    <li><a href="https://www.youtube.com/@microbialbioinformatics" rel="me noopener" target="_blank">YouTube</a></li>
-  </ul>
-  <p class="cue"><span data-tr="Kaydırın, sarmal dönsün">Scroll to turn the helix</span><span class="clock"><span data-tr="Kopenhag">Copenhagen</span> <b id="clock">--:--</b></span></p>
+  <div class="hud tr">
+    <p class="k" data-tr="Kopenhag saati">Copenhagen time</p>
+    <p class="v" id="clock">--:--</p>
+  </div>
+  <div class="hud bl">
+    <p class="role" data-tr="Mikrobiyal genomik ve biyoinformatik">Microbial genomics and bioinformatics</p>
+    <p class="lede" data-tr="Bakteri ve faj genomlarını okuyorum: antimikrobiyal direnci ve salgınları hayvan, gıda ve insan arasında izlemek için.">I read bacterial and phage genomes to track antimicrobial resistance and outbreaks across animals, food and people.</p>
+    <div class="cta">
+      <a class="btn solid" href="#publications" data-tr="Yayınları gör">See publications</a>
+      <a class="btn" href="#videos" data-tr="Videoları izle">Watch the videos</a>
+    </div>
+  </div>
+  <div class="hud br">
+    <p class="k" data-tr="Model">Model</p>
+    <p class="v" data-tr="Bakteriyofaj, kaydırdıkça döner">Bacteriophage, turns as you scroll</p>
+  </div>
 </section>
 
 <section id="about" class="sec">
