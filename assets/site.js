@@ -28,12 +28,12 @@
       role: ['Technical University of Denmark (DTU)', 'Danimarka Teknik Üniversitesi (DTU)'],
       org: ['Denmark', 'Danimarka'], what: null },
     { when: ['Mar 2026 –', 'Mart 2026 –'],
-      role: ['Member, Mic2Food COST Action', 'Üye, Mic2Food COST Aksiyonu'],
+      role: ['Member, Mic2Food COST Action', 'Üye, [[Mic2Food]] COST Aksiyonu'],
       org: ['COST, European Cooperation in Science and Technology', 'COST, Avrupa Bilim ve Teknoloji İşbirliği'],
       what: ['Food safety and genomic epidemiology research across Europe.', 'Avrupa çapında gıda güvenliği ve genomik epidemiyoloji araştırmaları.'] },
     { when: ['Apr 2026', 'Nisan 2026'],
       role: ['Visiting researcher', 'Misafir araştırmacı'],
-      org: ['DTU National Food Institute, ESCMID Observership', 'DTU Ulusal Gıda Enstitüsü, ESCMID Observership'],
+      org: ['DTU National Food Institute, ESCMID Observership', 'DTU Ulusal Gıda Enstitüsü, [[ESCMID Observership]]'],
       what: ['Genomic surveillance of food-borne pathogens (Salmonella, STEC), comparative AMR genomics, and cluster analyses of bacterial, plasmid and phage genomes on HPC.', 'Gıda kaynaklı patojenlerin (Salmonella, STEC) genomik sürveyansı, karşılaştırmalı AMR genomiği; HPC üzerinde bakteri, plazmid ve faj genomlarının küme analizleri.'] },
     { when: ['Jul 2025 –', 'Temmuz 2025 –'],
       role: ['National Professional Officer, Laboratories', 'Ulusal Uzman, Laboratuvarlar'],
@@ -43,7 +43,7 @@
       org: ['Ankara University', 'Ankara Üniversitesi'], what: null },
     { when: ['Aug 2023 –', 'Ağustos 2023 –'],
       role: ['Co-chair, Bioinformatics Pipelines and Data Visualization working group', 'Eş başkan, Biyoinformatik İş Akışları ve Veri Görselleştirme çalışma grubu'],
-      org: ['PHA4GE, Public Health Alliance for Genomic Epidemiology', 'PHA4GE, Public Health Alliance for Genomic Epidemiology'],
+      org: ['PHA4GE, Public Health Alliance for Genomic Epidemiology', '[[PHA4GE, Public Health Alliance for Genomic Epidemiology]]'],
       what: ['Pipeline and data visualization standards for sequencing-based pathogen surveillance.', 'Dizileme tabanlı patojen sürveyansı için iş akışı ve veri görselleştirme standartları.'] },
     { when: ['Dec 2021 – Dec 2024', 'Aralık 2021 – Aralık 2024'],
       role: ['Bioinformatics specialist', 'Biyoinformatik uzmanı'],
@@ -184,6 +184,7 @@
   var L = function (pair) { return pair[lang === 'tr' ? 1 : 0]; };
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
+  var en = function (s) { return esc(s).replace(/\[\[(.+?)\]\]/g, '<span lang="en">$1</span>'); }; // keeps English names out of Turkish upper-casing
   var col = function (k) { return 'var(--' + k + ')'; };
 
   /* ---------------------------------------------------------- genome map */
@@ -209,22 +210,21 @@
     var rand = rng(20261224), s = '', i, a;
 
     s += '<defs><clipPath id="face"><circle cx="300" cy="300" r="92"/></clipPath>' +
-         '<radialGradient id="halo"><stop offset="55%" stop-color="#5BE7FF" stop-opacity="0"/><stop offset="80%" stop-color="#9B7BFF" stop-opacity=".16"/><stop offset="100%" stop-color="#9B7BFF" stop-opacity="0"/></radialGradient></defs>';
-    s += '<circle cx="300" cy="300" r="298" fill="url(#halo)"/>';
+         '</defs>';
 
     // scale ring
-    s += '<g stroke="#3A4687">';
+    s += '<g stroke="rgba(255,255,255,.45)">';
     for (a = 0; a < 360; a += 5) {
       var long = a % 30 === 0;
       s += '<path d="M' + pt(long ? 258 : 263, a) + 'L' + pt(270, a) + '" stroke-width="' + (long ? 1.6 : 1) + '"/>';
     }
-    s += '</g><circle cx="300" cy="300" r="270" fill="none" stroke="#3A4687"/>';
+    s += '</g><circle cx="300" cy="300" r="270" fill="none" stroke="rgba(255,255,255,.45)"/>';
 
     // small CDS on both strands
     var cds = '', pos = 0, keys = ['a', 'c', 'g', 't'];
     while (pos < 356) {
       var len = 3 + rand() * 12, fwd = rand() > 0.42, pick = rand();
-      var stroke = pick < 0.55 ? '#33407F' : col(keys[Math.floor(rand() * 4)]);
+      var stroke = pick < 0.55 ? 'rgba(255,255,255,.28)' : col(keys[Math.floor(rand() * 4)]);
       if (pos + len > 358) len = 358 - pos;
       cds += '<path d="' + arc(fwd ? 178 : 164, pos, pos + len) + '" stroke="' + stroke + '" stroke-opacity="' + (pick < 0.55 ? 1 : 0.85) + '"/>';
       pos += len + 0.6 + rand() * 2.4;
@@ -236,14 +236,14 @@
     for (i = 0; i < 180; i++) {
       v = v * 0.86 + (rand() - 0.5) * 9 + Math.sin(i / 180 * Math.PI * 2) * 1.6;
       var h = Math.max(-15, Math.min(15, v));
-      skew += '<path d="M' + pt(124, i * 2) + 'L' + pt(124 + h, i * 2) + '" stroke="' + (h >= 0 ? col('a') : col('t')) + '"/>';
+      skew += '<path d="M' + pt(124, i * 2) + 'L' + pt(124 + h, i * 2) + '" stroke="' + (h >= 0 ? '#fff' : 'rgba(255,255,255,.5)') + '"/>';
     }
     s += '<g class="spin rev" stroke-width="1.8" stroke-opacity=".8">' + skew + '</g>';
-    s += '<circle cx="300" cy="300" r="124" fill="none" stroke="#3A4687" stroke-width=".8"/>';
+    s += '<circle cx="300" cy="300" r="124" fill="none" stroke="rgba(255,255,255,.45)" stroke-width=".8"/>';
 
     // portrait at the origin
     s += '<image href="images/portrait.jpg" x="208" y="208" width="184" height="184" clip-path="url(#face)" preserveAspectRatio="xMidYMid slice"/>';
-    s += '<circle cx="300" cy="300" r="92" fill="none" stroke="#5BE7FF" stroke-width="1.5"/>';
+    s += '<circle cx="300" cy="300" r="92" fill="none" stroke="#fff" stroke-width="1"/>';
 
     // six genes = six sections
     var span = 360 / GENES.length, gap = 5, r1 = 198, r2 = 244, rm = (r1 + r2) / 2, head = 7;
@@ -254,64 +254,13 @@
                  'A' + r1 + ' ' + r1 + ' 0 0 0 ' + pt(r1, a0) + 'Z';
       var upright = Math.cos(mid * Math.PI / 180) >= -0.01;
       var tp = upright ? arc(rm - 6, a0, a1) : arc(rm + 6, a1, a0);
-      s += '<a class="gene" href="#' + g[0] + '" style="animation-delay:' + (0.15 + n * 0.09) + 's">' +
+      s += '<a class="gene" href="#' + g[0] + '">' +
            '<path d="' + body + '" fill="' + col(g[2]) + '" stroke="' + col(g[2]) + '"/>' +
            '<path id="tp' + n + '" d="' + tp + '" fill="none"/>' +
            '<text text-anchor="middle"><textPath href="#tp' + n + '" startOffset="50%" data-gene="' + n + '">' + esc(L(g[1])) + '</textPath></text></a>';
     });
 
     $('genome').innerHTML = s;
-  }
-
-  /* ------------------------------------------------- console and coverage */
-  var LINKS = [
-    ['orcid', 'https://orcid.org/0000-0002-8996-7028'],
-    ['scholar', 'https://scholar.google.com.hk/citations?user=-OZz_i8AAAAJ'],
-    ['github', 'https://github.com/cinnetcrash'],
-    ['linkedin', 'https://www.linkedin.com/in/gultekinunal/'],
-    ['youtube', 'https://www.youtube.com/@microbialbioinformatics']
-  ];
-  function consoleLines() {
-    return [
-      ['whoami', esc(L(['veterinary microbiologist, bioinformatician (DVM, MSc, PhD)', 'veteriner mikrobiyolog, biyoinformatikçi (DVM, MSc, PhD)']))],
-      ['ls research/', 'phage-genomics/&nbsp; amr/&nbsp; genomic-surveillance/&nbsp; one-health/'],
-      ['ls links/', LINKS.map(function (l) { return '<a href="' + l[1] + '" target="_blank" rel="me noopener">' + l[0] + '</a>'; }).join('')]
-    ];
-  }
-  var typed = false;
-  function renderConsole(animate) {
-    var box = $('console'), lines = consoleLines();
-    var still = !animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-    if (still) {
-      box.innerHTML = lines.map(function (l) { return '<div class="cmd">' + l[0] + '</div><div>' + l[1] + '</div>'; }).join('') + '<div class="cmd"><span class="caret"></span></div>';
-      typed = true; return;
-    }
-    box.innerHTML = '';
-    var i = 0;
-    (function next() {
-      if (i >= lines.length) { box.insertAdjacentHTML('beforeend', '<div class="cmd"><span class="caret"></span></div>'); typed = true; return; }
-      var cmd = document.createElement('div'); cmd.className = 'cmd'; box.appendChild(cmd);
-      var text = lines[i][0], n = 0;
-      (function key() {
-        cmd.innerHTML = esc(text.slice(0, n)) + '<span class="caret"></span>';
-        if (n++ < text.length) return setTimeout(key, 55);
-        setTimeout(function () {
-          cmd.textContent = text;
-          box.insertAdjacentHTML('beforeend', '<div>' + lines[i][1] + '</div>');
-          i++; setTimeout(next, 260);
-        }, 220);
-      })();
-    })();
-  }
-
-  function drawCoverage() { // read-depth track closing the hero
-    var rand = rng(7), d = 'M0 70', h = 26, x, bars = 150, w = 1200 / bars;
-    for (x = 0; x < bars; x++) {
-      h = Math.max(6, Math.min(62, h + (rand() - 0.5) * 14));
-      var dip = (x > 52 && x < 58) ? 0.25 : 1; // one low-coverage region, as every real run has
-      d += 'V' + (70 - h * dip).toFixed(1) + 'h' + w;
-    }
-    $('cov').innerHTML = '<path d="' + d + 'V70Z" fill="#141D48"/><path d="' + d + '" fill="none" stroke="#3A4687" stroke-width="1" vector-effect="non-scaling-stroke"/>';
   }
 
   /* ------------------------------------------------------------- sections */
@@ -326,16 +275,16 @@
 
     $('timeline').innerHTML = XP.map(function (x) {
       return '<li' + (x.now ? ' class="now"' : '') + '><span class="when">' + esc(L(x.when)) + '</span><span class="node"></span>' +
-        '<div class="body"><h3>' + esc(L(x.role)) + '</h3><p class="org">' + esc(L(x.org)) + '</p>' +
+        '<div class="body"><h3>' + en(L(x.role)).replace(/<\/?span[^>]*>/g, '') + '</h3><p class="org">' + en(L(x.org)) + '</p>' +
         (x.what ? '<p class="what">' + esc(L(x.what)) + '</p>' : '') + '</div></li>';
     }).join('');
 
     $('pubs').innerHTML = PUBS.map(function (p) {
       var url = p.d ? 'https://doi.org/' + p.d : '';
       var title = url ? '<a href="' + url + '" target="_blank" rel="noopener">' + p.t + '</a>' : p.t;
-      return '<li><span class="yr">' + p.y + '</span><div><h3>' + title + '</h3>' +
+      return '<li><span class="yr">./' + p.y + '</span><div><h3>' + title + '</h3>' +
         '<p class="au">' + esc(p.a).replace('Ünal G', '<b>Ünal G</b>') + '</p>' +
-        '<p class="jr"><i>' + esc(p.j) + '</i>' + (p.v ? ', ' + p.v : '') + (p.d ? ' · doi:' + p.d : '') + '</p></div></li>';
+        '<p class="jr"><i>' + esc(p.j) + '</i>' + (p.v ? ', ' + p.v : '') + '</p></div>' + (url ? '<a class="go" href="' + url + '" target="_blank" rel="noopener">' + (lang === 'tr' ? 'Oku' : 'Read') + '</a>' : '<span></span>') + '</li>';
     }).join('');
 
     $('grants').innerHTML = GRANTS.map(function (g) {
@@ -346,7 +295,7 @@
 
     $('soft').innerHTML = SOFT.map(function (r) {
       return '<a class="repo" style="--k:' + col(r.k) + '" href="' + r.u + '" target="_blank" rel="noopener">' +
-        '<h3>' + esc(r.n) + '</h3><p>' + esc(L(r.d)) + '</p><span>' + esc(r.l) + '</span></a>';
+        '<h3>' + esc(r.n) + '</h3><p>' + esc(L(r.d)) + '</p><span>(' + esc(r.l) + ')</span></a>';
     }).join('');
 
     document.querySelectorAll('#genome [data-gene]').forEach(function (el) {
@@ -393,6 +342,36 @@
     $('vlist').style.maxHeight = $('player').offsetHeight + 'px';
   }
 
+  /* ------------------------------------------- marquee, clock, progress */
+  function fillMarquee() {
+    var one = TAGS.map(function (t) { return '<span>' + esc(L(t[0])) + '</span>'; }).join('');
+    $('marquee').innerHTML = one + one;
+  }
+  function tick() {
+    try {
+      $('clock').textContent = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Copenhagen', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }).format(new Date());
+    } catch (e) { $('clock').textContent = ''; }
+  }
+  function progress() {
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    var p = max > 0 ? Math.min(100, Math.round(window.scrollY / max * 100)) : 0;
+    $('progbar').style.width = p + '%'; $('progpct').textContent = p + '%';
+  }
+  function intro() { // one short loading sequence, first visit of the session only
+    var box = $('loader'), seen = false;
+    try { seen = sessionStorage.getItem('gu-intro'); sessionStorage.setItem('gu-intro', '1'); } catch (e) {}
+    if (seen || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { box.remove(); return; }
+    var words = ['Hello', 'Merhaba', 'Hej', 'Welcome'], bases = 'ATGC', n = 0, r = rng(3);
+    var t = setInterval(function () {
+      n += 4;
+      $('lpct').textContent = Math.min(100, n);
+      $('lword').textContent = words[Math.min(words.length - 1, Math.floor(n / 26))];
+      var q = ''; for (var i = 0; i < 18; i++) q += bases[Math.floor(r() * 4)];
+      $('lseq').textContent = q;
+      if (n >= 100) { clearInterval(t); box.classList.add('out'); setTimeout(function () { box.remove(); }, 700); }
+    }, 45);
+  }
+
   /* ------------------------------------------------------------- language */
   function setLang(next) {
     lang = next === 'tr' ? 'tr' : 'en';
@@ -405,7 +384,7 @@
     document.title = lang === 'tr' ? 'Gültekin Ünal, mikrobiyal genomik ve biyoinformatik' : 'Gültekin Ünal, microbial genomics and bioinformatics';
     renderLists();
     renderVideos();
-    if (typed) renderConsole(false);
+    fillMarquee();
   }
 
   /* ----------------------------------------------------------------- init */
@@ -414,11 +393,15 @@
   lang = saved || ((navigator.language || '').toLowerCase().indexOf('tr') === 0 ? 'tr' : 'en');
 
   drawGenome();
-  drawCoverage();
   setLang(lang);
-  renderConsole(true);
   showPoster(vCurrent);
   $('year').textContent = new Date().getFullYear();
+  intro(); tick(); setInterval(tick, 20000); progress();
+  window.addEventListener('scroll', progress, { passive: true });
+  $('copy').addEventListener('click', function () {
+    var b = this, done = function () { b.textContent = '\u2713'; setTimeout(function () { b.textContent = lang === 'tr' ? 'Kopyala' : 'Copy'; }, 1600); };
+    if (navigator.clipboard) navigator.clipboard.writeText('gultekinnunal@gmail.com').then(done, function () {}); 
+  });
 
   $('lang').addEventListener('click', function () { setLang(lang === 'tr' ? 'en' : 'tr'); });
   $('vfilter').addEventListener('click', function (e) {
@@ -432,16 +415,4 @@
   });
   window.addEventListener('resize', fitList);
 
-  // highlight the section in view in the top bar
-  if ('IntersectionObserver' in window) {
-    var links = {};
-    document.querySelectorAll('#nav a').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (!en.isIntersecting) return;
-        Object.keys(links).forEach(function (k) { links[k].classList.toggle('on', k === en.target.id); });
-      });
-    }, { rootMargin: '-40% 0px -55% 0px' });
-    Object.keys(links).forEach(function (k) { var el = $(k); if (el) io.observe(el); });
-  }
 })();
