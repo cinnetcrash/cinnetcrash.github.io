@@ -1,6 +1,7 @@
 'use strict';
 // Oyunun bütün tanımları: kaynaklar, çağlar, birimler, yapılar, bilgiler, totemler, yerleşimler.
-const N = 64;                       // harita kenarı (kare)
+let N = 64;                         // açık oyunun harita kenarı (kare); eski kayıtlar 64
+const BOY = 90;                     // yeni vadilerin kenarı
 const RES = ['food', 'wood', 'stone', 'flint', 'faith'];
 const RN = { food: 'Yiyecek', wood: 'Odun', stone: 'Taş', flint: 'Çakmaktaşı', faith: 'İnanç' };
 
@@ -10,23 +11,40 @@ const AGES = [
   { n: 'Dikilitaş çağı', d: 'Tapınak çemberi, okçu, şaman ve yontma atölyesi.', c: { food: 220, wood: 160, flint: 40 }, s: 30, pop: 8 },
   { n: 'Tarım çağı', d: 'Siyez tarlaları ve ağıllar. Yiyecek artık tükenmez.', c: { food: 400, wood: 250, stone: 200 }, s: 40, pil: 3 },
   { n: 'Çömlek çağı', d: 'Kerpiç, sur, kapı ve gözcü kulesi.', c: { food: 700, wood: 500, stone: 400, faith: 80 }, s: 50, pil: 5 },
-  { n: 'Bakır çağı', d: 'Bakır silahlar ve sınırsız ustalık.', c: { food: 1200, wood: 900, stone: 800, flint: 200, faith: 160 }, s: 60, pil: 7 },
+  { n: 'Bakır çağı', d: 'Bakır silahlar, kerpiç kaplı surlar ve sınırsız ustalık.', c: { food: 1200, wood: 900, stone: 800, flint: 200, faith: 160 }, s: 60, pil: 7 },
+  { n: 'Tunç çağı', d: 'At evcilleşir, ahır kurulur. Surlar mazgallanır.', c: { food: 1500, wood: 1050, stone: 1100, flint: 250, faith: 200 }, s: 70, pil: 8 },
+  { n: 'Demir çağı', d: 'Demir savaşçı ve atlı okçu. Surlar kesme taştan örülür.', c: { food: 2000, wood: 1400, stone: 1600, flint: 320, faith: 250 }, s: 80, pil: 9 },
+  { n: 'Kale çağı', d: 'Zırhlı atlı ve kale suru. Kuleler iki hedefi birden oklar.', c: { food: 2700, wood: 1800, stone: 2300, flint: 400, faith: 320 }, s: 90, pil: 10 },
 ];
+// Son çağdan sonra: sınırsız altın çağ basamakları
+const ALTIN = { n: 'Altın çağ', d: 'Toplama, saldırı ve can +%5, yapılar +%10. Sınırsız yükselir.', c: { food: 3200, wood: 2200, stone: 2600, flint: 450, faith: 350 }, s: 90 };
+// Sur, kapı ve kulenin çağlara göre hâli (Çömlek, Bakır, Tunç, Demir, Kale)
+const KAD = {
+  duvar: ['Taş sur', 'Kerpiç sur', 'Mazgallı sur', 'Kesme taş sur', 'Kale suru'],
+  kapi: ['Kapı', 'Kerpiç kapı', 'Mazgallı kapı', 'Kesme taş kapı', 'Kale kapısı'],
+  kule: ['Gözcü kulesi', 'Kerpiç kule', 'Mazgallı kule', 'Kesme taş kule', 'Kale burcu'],
+};
 
 // hp, atk, r(menzil), cd, sp(hız), t(üretim süresi), age, pop
 const U = {
   insan: { n: 'Toplayıcı', d: 'Toplar, kurar, avlanır.', hp: 40, atk: 3, r: .9, cd: 1.2, sp: 1.75, c: { food: 50 }, t: 11, age: 0, pop: 1 },
-  mizrak: { n: 'Mızraklı', d: 'Yakın dövüş. Kampın kalkanı.', hp: 75, atk: 7, r: 1, cd: 1.1, sp: 1.8, c: { food: 60, wood: 25, flint: 5 }, t: 14, age: 1, pop: 1, mil: 1 },
+  mizrak: { n: 'Mızraklı', d: 'Yakın dövüş. Kampın kalkanı, atlılara karşı %60 sert vurur.', kars: 1, hp: 75, atk: 7, r: 1, cd: 1.1, sp: 1.8, c: { food: 60, wood: 25, flint: 5 }, t: 14, age: 1, pop: 1, mil: 1 },
   okcu: { n: 'Okçu', d: 'Uzaktan vurur, yakında kırılgan.', hp: 45, atk: 6, r: 5.2, cd: 1.4, sp: 1.8, c: { food: 50, wood: 40, flint: 12 }, t: 16, age: 2, pop: 1, mil: 1 },
   kopek: { n: 'Köpek', d: 'Çok hızlı. Kurt evcilleştirme gerekir.', hp: 48, atk: 5, r: .9, cd: .75, sp: 2.9, c: { food: 70 }, t: 10, age: 2, pop: 1, mil: 1, tech: 'kurt' },
   saman: { n: 'Şaman', d: 'Yakınındakileri iyileştirir, inanç üretir.', hp: 45, atk: 2, r: 3, cd: 1.6, sp: 1.6, c: { food: 100, flint: 20 }, t: 20, age: 2, pop: 1 },
   savasci: { n: 'Bakır savaşçı', d: 'Ağır ve güçlü.', hp: 140, atk: 14, r: 1, cd: 1.1, sp: 1.65, c: { food: 110, flint: 30, stone: 30 }, t: 20, age: 5, pop: 1, mil: 1 },
-  rmizrak: { n: 'Rakip mızraklı', hp: 55, atk: 6, r: 1, cd: 1.2, sp: 1.6, mil: 1 },
+  demir: { n: 'Demir savaşçı', d: 'Kılıç ve kalkan. Yaya savaşçıların en güçlüsü.', hp: 210, atk: 20, r: 1, cd: 1.1, sp: 1.65, c: { food: 150, flint: 45, stone: 60 }, t: 24, age: 7, pop: 1, mil: 1 },
+  atli: { n: 'Atlı mızraklı', d: 'Çok hızlı ve dayanıklı. Mızraklılardan sakın.', hp: 150, atk: 15, r: 1.15, cd: 1.1, sp: 2.9, c: { food: 170, wood: 40, flint: 30 }, t: 22, age: 6, pop: 1, mil: 1, at: 1, tech: 'yilkici' },
+  atokcu: { n: 'Atlı okçu', d: 'Uzaktan vurur, hızla yer değiştirir.', hp: 95, atk: 11, r: 5, cd: 1.3, sp: 2.8, c: { food: 170, wood: 80, flint: 40 }, t: 24, age: 7, pop: 1, mil: 1, at: 1, tech: 'yilkici' },
+  zirhli: { n: 'Zırhlı atlı', d: 'Atı da zırhlı. Ağır, pahalı ve ezici.', hp: 300, atk: 25, r: 1.15, cd: 1.15, sp: 2.5, c: { food: 260, stone: 90, flint: 80 }, t: 30, age: 8, pop: 1, mil: 1, at: 1, tech: 'yilkici' },
+  rmizrak: { n: 'Rakip mızraklı', kars: 1, hp: 55, atk: 6, r: 1, cd: 1.2, sp: 1.6, mil: 1 },
   rokcu: { n: 'Rakip okçu', hp: 38, atk: 5, r: 4.8, cd: 1.6, sp: 1.6, mil: 1 },
   reis: { n: 'Rakip reis', hp: 260, atk: 16, r: 1.1, cd: 1.3, sp: 1.45, mil: 1 },
   ryikici: { n: 'Rakip yıkıcı', hp: 95, atk: 8, r: 1, cd: 1.5, sp: 1.35, mil: 1, bm: 2.6 },
+  ratli: { n: 'Rakip atlı', hp: 105, atk: 10, r: 1.15, cd: 1.2, sp: 2.6, mil: 1, at: 1 },
   kurt: { n: 'Kurt', hp: 32, atk: 5, r: .9, cd: 1.1, sp: 2.2 },
   ceylan: { n: 'Ceylan', hp: 18, atk: 0, r: 1, cd: 1, sp: 2.5, meat: 130 },
+  yilki: { n: 'Yılkı atı', hp: 60, atk: 0, r: 1, cd: 1, sp: 3, meat: 260, at: 1 },
   okuz: { n: 'Yaban öküzü', hp: 110, atk: 8, r: 1, cd: 1.5, sp: 1.5, meat: 380 },
 };
 
@@ -39,12 +57,13 @@ const B = {
   tapinak: { n: 'Tapınak çemberi', d: 'On iki dikilitaş. Her biri klana bir hayvanın gücünü verir.', s: 5, hp: 1600, t: 40, c: { wood: 100, stone: 120 }, age: 2, lt: 6, vis: 9, one: 1 },
   tarla: { n: 'Siyez tarlası', d: 'En çok 3 kişi çalışır, hiç tükenmez.', s: 2, hp: 100, t: 14, c: { wood: 60 }, age: 3, vis: 3, walk: 1 },
   agil: { n: 'Ağıl', d: 'Koyun ve keçi. İşçisiz yiyecek verir.', s: 3, hp: 240, t: 24, c: { food: 150, wood: 120 }, age: 3, vis: 4 },
-  duvar: { n: 'Taş sur', d: 'Akıncıları durdurur. Art arda dizilir.', s: 1, hp: 420, t: 5, c: { stone: 12 }, age: 4, vis: 2, multi: 1 },
-  kapi: { n: 'Kapı', d: 'Yalnız senin klanın geçer.', s: 1, hp: 420, t: 8, c: { wood: 20, stone: 15 }, age: 4, vis: 2, gate: 1 },
-  kule: { n: 'Gözcü kulesi', d: 'Menziline gireni oklar. İçine 5 kişi girer, savaşçılar atışı hızlandırır.', s: 1, hp: 480, t: 24, c: { wood: 60, stone: 110 }, age: 4, vis: 10, lt: 5, ev: 5, atk: 9, r: 6.5, cd: 1.3 },
+  duvar: { n: 'Taş sur', d: 'Akıncıları durdurur. Art arda dizilir.', s: 1, hp: 420, t: 5, c: { stone: 12 }, age: 4, vis: 2, multi: 1, kad: 1 },
+  kapi: { n: 'Kapı', d: 'Yalnız senin klanın geçer.', s: 1, hp: 420, t: 8, c: { wood: 20, stone: 15 }, age: 4, vis: 2, gate: 1, kad: 1 },
+  kule: { n: 'Gözcü kulesi', d: 'Menziline gireni oklar. İçine 5 kişi girer, savaşçılar atışı hızlandırır.', s: 1, hp: 480, t: 24, c: { wood: 60, stone: 110 }, age: 4, vis: 10, lt: 5, ev: 5, atk: 9, r: 6.5, cd: 1.3, kad: 1 },
+  ahir: { n: 'Ahır', d: 'Atlı savaşçı yetiştirir, at bilgilerini araştırır.', s: 3, hp: 520, t: 30, c: { wood: 320, stone: 160 }, age: 6, vis: 6, lt: 4.5 },
   rcadir: { n: 'Rakip çadırı', d: 'Hepsini yıkarsan akınlar bir süre durur.', s: 2, hp: 380, t: 1, vis: 0 },
 };
-const BUILD = ['kulube', 'ambar', 'avkampi', 'atolye', 'tapinak', 'tarla', 'agil', 'duvar', 'kapi', 'kule'];
+const BUILD = ['kulube', 'ambar', 'avkampi', 'atolye', 'tapinak', 'tarla', 'agil', 'duvar', 'kapi', 'kule', 'ahir'];
 
 // at: araştırıldığı yapı. inf: sınırsız tekrar.
 const T = {
@@ -61,6 +80,14 @@ const T = {
   kerpic: { n: 'Kerpiç', d: 'Yapıların canı +%50', at: 'atolye', age: 4, c: { food: 200, stone: 250 }, t: 34 },
   bakir: { n: 'Bakır alet', d: 'Bütün toplama +%20', at: 'atolye', age: 5, c: { wood: 400, stone: 400, flint: 100 }, t: 45 },
   silah: { n: 'Bakır silah', d: 'Saldırı +%30', at: 'atolye', age: 5, c: { food: 500, stone: 400, flint: 150 }, t: 45 },
+  yilkici: { n: 'At evcilleştirme', d: 'Ahırda atlı savaşçı yetişir', at: 'ahir', age: 6, c: { food: 500, wood: 200 }, t: 36 },
+  kosum: { n: 'Koşum', d: 'Yük atları: taşıma kapasitesi +10', at: 'ahir', age: 6, c: { food: 400, wood: 350 }, t: 40 },
+  nal: { n: 'Nal', d: 'Atlıların hızı +%12', at: 'ahir', age: 7, c: { stone: 500, flint: 200 }, t: 44 },
+  tunc: { n: 'Tunç silah', d: 'Saldırı +%25', at: 'atolye', age: 6, c: { food: 800, stone: 600, flint: 250 }, t: 50 },
+  tuncal: { n: 'Tunç alet', d: 'Bütün toplama +%20', at: 'atolye', age: 6, c: { wood: 700, stone: 700, flint: 150 }, t: 50 },
+  demirci: { n: 'Demir dövme', d: 'Saldırı +%30', at: 'atolye', age: 7, c: { food: 1200, stone: 1000, flint: 350 }, t: 55 },
+  zirh: { n: 'Pul zırh', d: 'Bütün birimlerin canı +%25', at: 'atolye', age: 7, c: { food: 1200, stone: 800, flint: 300 }, t: 55 },
+  harc: { n: 'Kireç harcı', d: 'Sur, kapı ve kulelerin canı +%40', at: 'atolye', age: 8, c: { stone: 1800, wood: 1000 }, t: 60 },
   usta: { n: 'Usta eller', d: 'Toplama +%5, sınırsız', at: 'atolye', age: 5, c: { food: 400, wood: 400, faith: 60 }, t: 40, inf: 1 },
   dans: { n: 'Savaş dansı', d: 'Saldırı ve can +%5, sınırsız', at: 'avkampi', age: 5, c: { food: 500, flint: 80, faith: 60 }, t: 40, inf: 1 },
 };
@@ -128,6 +155,7 @@ const LORE = [
   ['Mayalanma', 'Göbeklitepe’deki büyük taş teknelerin bira benzeri bir içecek için kullanılmış olabileceği öne sürüldü. Kanıt kesin değil.'],
   ['Sürüler ve hastalık', 'Hayvanlarla iç içe yaşam bruselloz gibi zoonozların insana geçişini kolaylaştırdı. Oyundaki sürü salgınları buna gönderme.'],
   ['Nevali Çori', 'Atatürk Barajı’nın suları altında kaldı. Bazı buluntuları Şanlıurfa Müzesi’nde sergileniyor.'],
+  ['At', 'Atın evcilleştirilmesi Göbeklitepe’den binlerce yıl sonradır: kanıtlar MÖ 4. ve 3. binyıl bozkırlarını gösterir. Tunç, demir ve kale çağları da öyle; oyun bu uzun zamanı tek bir vadide sıkıştırıyor.'],
   ['Çatalhöyük', 'Evler bitişikti, sokak yoktu; içeri damdaki açıklıktan merdivenle girilirdi.'],
 ];
 
@@ -168,6 +196,9 @@ const ACH = {
   avci: { n: 'Usta avcı', d: 'Bir yerleşimde 60 av ve düşman', p: 2, t: () => G.st.kill >= 60 },
   ambar: { n: 'Dolu ambar', d: 'Aynı anda 2000 yiyecek', p: 1, t: () => G.res.food >= 2000 },
   bakir: { n: 'Bakırın parıltısı', d: 'Bakır çağına ulaş', p: 3, t: () => G.age >= 5 },
+  binici: { n: 'Yele ve rüzgâr', d: 'İlk atlını yetiştir', p: 2, t: () => G.units.some(u => u.team === 0 && U[u.k].at) },
+  kale: { n: 'Kale kapısı', d: 'Kale çağına ulaş', p: 5, t: () => G.age >= 8 },
+  altin: { n: 'Altın çağ', d: 'İlk altın çağ basamağına çık', p: 5, t: () => (G.alt || 0) > 0 },
   cember: { n: 'Tam çember', d: 'On iki dikilitaşı dik', p: 4, t: () => pillars() >= 12 },
   on: { n: 'On gün', d: 'Bir yerleşimde 10. güne ulaş', p: 2, t: () => dayN() >= 10 },
   goc: { n: 'Göç yolu', d: 'Tapınağı göm ve göç et', p: 2, t: () => G.run >= 1 },
@@ -178,5 +209,5 @@ const ACH = {
 };
 
 // Sürüm: index.html içindeki ?v= değerleriyle aynı olmalı
-const VER = '0.14.0-beta';
+const VER = '0.16.0-beta';
 const REPO = 'https://github.com/cinnetcrash/gobektepe-tarihsel-strateji-oyunu';

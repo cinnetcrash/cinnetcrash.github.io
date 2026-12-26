@@ -16,17 +16,21 @@ const cost = c => `<div class="cost">${Object.entries(c).map(([k, v]) => `<span 
 // ---- simgeler: oyundaki görsellerden ----
 const icons = {};
 function icon(k) {
-  if (icons[k]) return icons[k]; const c = mk(112, 96), x = c.getContext('2d'); x.translate(56, 72);
-  if (U[k]) { x.scale(2.7, 2.7); x.translate(0, 4); const g = G; G = { t: 0 }; drawUnit(x, { x: 0, y: 0, f: 1, k, id: 3, team: 0, st: 'idle' }, 0); G = g; }
+  const ky = B[k] && B[k].kad ? k + kad() : k; if (icons[ky]) return icons[ky]; const c = mk(112, 96), x = c.getContext('2d'); x.translate(56, 72);
+  if (U[k]) { const z = U[k].at ? 1.75 : HIDE[k] ? 2.35 : 2.7; x.scale(z, z); x.translate(0, U[k].at ? 11 : HIDE[k] ? 7 : 4); const g = G; G = { t: 0 }; drawUnit(x, { x: 0, y: 0, f: 1, k, id: 3, team: 0, st: 'idle' }, 0); G = g; }
   else if (k === 'tapinak') { x.scale(.6, .6); x.translate(0, 0); drawTemple(x, 0, 0, 1, ['tilki', 'boga']); }
-  else if (B[k]) { const s = k === 'tarla' ? BS.tarla(2) : BS[k](), z = Math.min(108 / s.w, 92 / s.h); x.setTransform(1, 0, 0, 1, 56, 48); x.drawImage(s.c, -s.w * z / 2, -s.h * z / 2, s.w * z, s.h * z); }
+  else if (B[k]) { const s = k === 'tarla' ? BS.tarla(2) : bSpr({ k, id: 0 }), z = Math.min(108 / s.w, 92 / s.h); x.setTransform(1, 0, 0, 1, 56, 48); x.drawImage(s.c, -s.w * z / 2, -s.h * z / 2, s.w * z, s.h * z); }
   else if (TOT[k]) { x.translate(0, 18); tpillar(x, 0, 0, 82, k); }
   else if (k === 'ates') flame(x, 0, 10, 2, 1);
   else if (k === 'cag') { tpillar(x, -20, 14, 66); tpillar(x, 20, 14, 66); }
   else if (k === 'goc') { x.scale(2.3, 2.3); const g = G; G = { t: 0 }; for (const [a, b] of [[-14, 0], [0, 4], [14, 0]]) drawUnit(x, { x: (a / TW + b / TH) / 2, y: (b / TH - a / TW) / 2, f: 1, k: 'insan', id: a + 20, team: 0, st: 'idle' }, 0); G = g; }
-  else { x.scale(3, 3); x.translate(0, -4); const t = { pisirme: 'food', orak: 'food', maya: 'faith', suru: 'food', balta: 'wood', kizak: 'stone', kerpic: 'stone' }[k];   // bilgi simgeleri
-    if (k === 'uc' || k === 'silah' || k === 'bakir') { line(x, '#8a6239', 2.4, -10, 8, 6, -8); poly(x, k === 'uc' ? '#d9dcea' : '#f0913e', 4, -10, 13, -14, 9, -4); }
+  else { x.scale(3, 3); x.translate(0, -4); const t = { pisirme: 'food', orak: 'food', maya: 'faith', suru: 'food', balta: 'wood', kizak: 'stone', kerpic: 'stone', harc: 'stone' }[k];   // bilgi simgeleri
+    if (k === 'uc' || k === 'silah' || k === 'bakir' || k === 'tunc' || k === 'tuncal' || k === 'demirci') { line(x, '#8a6239', 2.4, -10, 8, 6, -8); poly(x, { uc: '#d9dcea', tunc: '#e0b048', tuncal: '#e0b048', demirci: '#b9c2cc' }[k] || '#f0913e', 4, -10, 13, -14, 9, -4); }
     else if (k === 'comlek') { ell(x, '#c8683c', 0, 0, 10, 10); ell(x, '#5a2a18', 0, -8, 6, 2.6); line(x, '#f0c090', 1.6, -9, 0, -4, 3, 0, 0, 4, 3, 9, 0); }
+    else if (k === 'yilkici') { x.scale(.72, .72); x.translate(-1, 12); const g = G; G = { t: 0 }; drawUnit(x, { x: 0, y: 0, f: 1, k: 'yilki', id: 1, team: 2, st: '' }, 0); G = g; }
+    else if (k === 'nal') { x.strokeStyle = '#b9c2cc'; x.lineWidth = 4.4; x.beginPath(); x.arc(0, -1, 8, 2.2, .94); x.stroke(); for (const a of [2.7, 3.7, 4.7, 5.7, .4]) ell(x, '#3a3230', Math.cos(a) * 8, -1 + Math.sin(a) * 8, 1, 1); }
+    else if (k === 'kosum') { x.strokeStyle = '#8a5a30'; x.lineWidth = 4; x.beginPath(); x.ellipse(0, 0, 7.5, 10, 0, 0, 7); x.stroke(); line(x, '#e0b45c', 2, -7, -3, -12, 6); line(x, '#e0b45c', 2, 7, -3, 12, 6); }
+    else if (k === 'zirh') { poly(x, '#aeb8c2', -9, -10, 9, -10, 11, 0, 7, 10, -7, 10, -11, 0); for (let j = 0; j < 4; j++) for (let i = -2; i < 3; i++) ell(x, j % 2 ? '#7d8893' : '#dfe6ec', i * 4 + j % 2 * 2 - 1, -7 + j * 4.6, 1.8, 2.2); }
     else if (k === 'deri') poly(x, '#c08a4e', -10, -10, 10, -10, 7, 0, 10, 10, 0, 7, -10, 10, -7, 0);
     else if (k === 'balta') { line(x, '#8a6239', 2.6, -6, 10, 4, -9); poly(x, '#d5d0c4', 0, -11, 13, -10, 12, -1, 3, -4); }
     else if (k === 'kurt') { x.translate(-1, 8); const g = G; G = { t: 0 }; drawUnit(x, { x: 0, y: 0, f: 1, k: 'kopek', id: 1, team: 0, st: '' }, 0); G = g; }
@@ -94,11 +98,12 @@ emit = (t, x) => {
   if (!started) return;
   if (t === 'hit' && G.vis[ix(x.x | 0, x.y | 0)]) sfx('hit');
   if (t === 'drop') { if (x.ca > 2) addFx({ t: 'txt', s: '+' + Math.round(x.ca), x: x.x, y: x.y, c: { food: '#ffb0a0', wood: '#f0c890', stone: '#fff8e4', flint: '#d0d4ea' }[x.cr] }); sfx('chop'); }
-  if (t === 'die') { ui.sel.delete(x.id); addFx({ t: 'puff', x: x.b ? x.x + x.s / 2 : x.x, y: x.b ? x.y + x.s / 2 : x.y, r: x.b ? 60 : 16 }); rev++; }
-  if (t === 'built') { say(B[x.k].n + ' tamamlandı'); sfx('built'); addFx({ t: 'puff', x: x.x + x.s / 2, y: x.y + x.s / 2, r: 50 }); rev++; }
+  if (t === 'die') { ui.sel.delete(x.id); addFx({ t: 'puff', x: x.b ? x.x + x.s / 2 : x.x, y: x.b ? x.y + x.s / 2 : x.y, r: x.b ? 60 : insanMi(x) ? 7 : 16 }); if (insanMi(x)) ceset(x); rev++; }
+  if (t === 'built') { say(bAd(x.k) + ' tamamlandı'); sfx('built'); addFx({ t: 'puff', x: x.x + x.s / 2, y: x.y + x.s / 2, r: 50 }); rev++; }
   if (t === 'born') sfx('click');
   if (t === 'tech') { say(T[x].n + ' öğrenildi: ' + T[x].d); sfx('good'); rev++; }
-  if (t === 'age') { sfx('age'); rev++; const f = x === 1; modal(`<h2>${AGES[x].n}</h2><p>${f ? 'İlk kıvılcım kuru ota düştü. Artık gece bir sınırın var: ışığın dışı kurtların, içi sizin.' : AGES[x].d}</p><p>${{ 1: 'Ocak geceleri biraz odun yakar. Işığın içinde yaralar kendiliğinden iyileşir. Yaklaşık yedi dakika sonra ilk akın gelir; av kampını geciktirme.', 2: 'Tapınak çemberini kur ve dikilitaşları dik. Her taşta klanın için bir hayvan seçeceksin.', 3: 'Tarla ve ağıl kurabilirsin. Sekiz dikilitaştan sonra tapınağı gömüp göçme yolu da açılır.', 4: 'Sur, kapı ve gözcü kulesi savunmanı değiştirecek.', 5: 'Sonsuz bilgiler açıldı: usta eller ve savaş dansı tekrar tekrar araştırılabilir.' }[x]}</p><button class="btn go" data-a="close">Devam</button>`); }
+  if (t === 'age') { sfx('age'); rev++; const f = x === 1; modal(`<h2>${AGES[x].n}</h2><p>${f ? 'İlk kıvılcım kuru ota düştü. Artık gece bir sınırın var: ışığın dışı kurtların, içi sizin.' : AGES[x].d}</p><p>${{ 1: 'Ocak geceleri biraz odun yakar. Işığın içinde yaralar kendiliğinden iyileşir. Yaklaşık yedi dakika sonra ilk akın gelir; av kampını geciktirme.', 2: 'Tapınak çemberini kur ve dikilitaşları dik. Her taşta klanın için bir hayvan seçeceksin.', 3: 'Tarla ve ağıl kurabilirsin. Sekiz dikilitaştan sonra tapınağı gömüp göçme yolu da açılır.', 4: 'Sur, kapı ve gözcü kulesi savunmanı değiştirecek.', 5: 'Sonsuz bilgiler açıldı: usta eller ve savaş dansı tekrar tekrar araştırılabilir. Surların ve kulelerin kerpiçle güçlendi; bundan sonra her çağda gelişecekler. Ovada yılkı atları görülmeye başladı.', 6: 'Ahır kur, at evcilleştirmeyi araştır ve atlı mızraklı yetiştir. Rakipler de at sürüyor: mızraklıların atlılara karşı sert vurur.', 7: 'Demir savaşçı av kampında, atlı okçu ahırda. Atölyede demir dövme ve pul zırh seni bekliyor.', 8: 'Surların artık kale suru, kulelerin kale burcu. Bundan sonra ocaktan altın çağ basamaklarını sınırsızca çıkabilirsin.' }[x]}</p><button class="btn go" data-a="close">Devam</button>`); }
+  if (t === 'altin') { say(`Altın çağ ${x}: toplama, saldırı ve can arttı, yapılar güçlendi.`, 0, 6000); sfx('age'); rev++; }
   if (t === 'pend') totems();
   if (t === 'raidsoon') { say(`Davul sesleri: ${dirs(x)} akın 30 saniye uzakta`, 1, 6500); sfx('raid'); }
   if (t === 'raid') { say(`Akın başladı: ${dirs(x.fr)} ${x.n} savaşçı geliyor`, 1, 5500); sfx('raid'); }
@@ -190,7 +195,8 @@ function dunyaPanel() {
 }
 // ---- beta: geri bildirim ve kayıt kodu ----
 let lastErr = ''; addEventListener('error', e => { if (e.message) lastErr = `${e.message} (${String(e.filename || '').split('/').pop().split('?')[0]}:${e.lineno})`.slice(0, 200); });
-const info = () => `Sürüm ${VER}\n${SITES[G.site].n}, ${dayN()}. gün, ${AGES[G.age].n}, ${DIFS[G.dif].n}, ${G.run} göç\n${coarse ? 'Dokunmatik' : 'Fare'}, ekran ${W}×${H}${lastErr ? '\nSon hata: ' + lastErr : ''}`;
+const cagAd = () => G.alt ? `Altın çağ ${G.alt}` : AGES[G.age].n;
+const info = () => `Sürüm ${VER}\n${SITES[G.site].n}, ${dayN()}. gün, ${cagAd()}, ${DIFS[G.dif].n}, ${G.run} göç\n${coarse ? 'Dokunmatik' : 'Fare'}, ekran ${W}×${H}${lastErr ? '\nSon hata: ' + lastErr : ''}`;
 const issueUrl = () => `${REPO}/issues/new?template=geri-bildirim.yml&durum=${encodeURIComponent(info())}`;
 async function copy(el, b) { let ok = false; try { await navigator.clipboard.writeText(el.value); ok = true; } catch { el.focus(); el.select(); try { ok = document.execCommand('copy'); } catch { } } b.textContent = ok ? 'Kopyalandı' : 'Kopyalanamadı: metni elle seçip kopyala'; }
 const b64 = a => { let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode(...a.subarray(i, i + 8192)); return btoa(s); };
@@ -223,7 +229,7 @@ function menu(tab = 'ayar') {
     geri: () => `<p>Oyun beta aşamasında. Nerede takıldığını ya da neyin bozulduğunu yazarsan düzeltebiliriz.</p><a class="btn go" href="${esc(issueUrl())}" target="_blank" rel="noopener">GitHub’da form aç</a><p>Form GitHub hesabı ister ve herkese açıktır. Hesabın yoksa aşağıdaki bilgiyi kopyala, notunla birlikte sana linki gönderen kişiye yolla.</p><textarea id="inf" readonly rows="4" aria-label="Oyun bilgisi">${esc(info())}</textarea><button class="btn mid" data-a="cpi">Bilgiyi kopyala</button>`,
     miras: () => `<p>Harcanabilir puan: <b>${G.her}</b>. Puan, başarılardan ve tapınağı gömüp göçünce kazanılır (şimdi göçsen +${herGain()}).${canBury() ? '' : ' Göç için Tarım çağı ve 8 dikilitaş gerekli.'}</p>${canBury() ? '<button class="btn go" data-a="bury">Tapınağı göm ve göç et</button>' : ''}` + Object.entries(PERKS).map(([k, p]) => { const l = G.perks[k] || 0, m = l >= p.max; return `<div class="row"><div><b>${p.n}${l ? ' ' + l : ''}</b><span>${p.d}${['soy', 'azik', 'kor'].includes(k) ? ' (sonraki yerleşimde)' : ''}</span></div><button data-a="perk:${k}" ${m || G.her < perkCost(k) ? 'disabled' : ''}>${m ? 'Tamam' : perkCost(k) + ' puan'}</button></div>`; }).join(''),
     basari: () => `<p>${Object.keys(ACH).filter(k => G.ach[k]).length}/${Object.keys(ACH).length} tamam. Her başarı miras puanı verir; göçte ve yenilgide kaybolmaz.</p>` + Object.entries(ACH).map(([k, a]) => `<div class="row ${G.ach[k] ? '' : 'todo'}"><div><b>${a.n}</b><span>${a.d}</span></div><strong>${G.ach[k] ? 'Tamam' : '+' + a.p}</strong></div>`).join(''),
-    yardim: () => `<div class="row"><div><b>Mevsimler</b><span>Her gün bir mevsimdir. Dördüncü gün kış gelir: yabani yiyecek ve tarla yarı verir, ocak daha çok odun yakar. Sakin dışındaki zorluklarda klan kışın stoktan yer ve geceleri ışığın dışında üşür. Sonbaharda yiyecek ve odun biriktir.</span></div></div><div class="row"><div><b>Akınlar</b><span>Üçüncü akından sonra düşman birkaç yönden gelebilir; davullar çalınca yönleri küçük haritada kırmızı yanar. Yağmacılar ambara ve tarlaya, yıkıcılar sura ve kuleye saldırır.</span></div></div><div class="row"><div><b>Savunma</b><span>Boştaki savaşçılar merkeze ya da yapılara saldıranların üstüne kendiliğinden gider, iş bitince yerine döner. İşçiler silahlı düşmandan kaçar, yakındaki boş eve sığınır, tehlike geçince işine döner. İşçiye düşmanı gösterip saldır dersen kaçmaz. Menüden kapatabilirsin.</span></div></div><div class="row"><div><b>Saldırı yeri</b><span>Vurulan yerin üstünde kırmızı işaret yanar, küçük haritada da görünür. Ekran dışındaysa kenarda kırmızı ok çıkar: dokun ya da N’ye bas, oraya gidersin.</span></div></div><div class="row"><div><b>Diziliş</b><span>En az iki savaşçı seçince Küme, Saf, Kol ve Çember düğmeleri çıkar. Basınca oldukları yerde dizilirler, sonraki yürüyüşlerde de o düzeni korurlar.</span></div></div><div class="row"><div><b>Yükselti ve dereler</b><span>Yokuş yukarı yürüyen yavaşlar. Yüksekten vuran daha sert vurur, aşağıdan vuran zayıf kalır. Dereler sığdır: herkes geçer ama yavaşlar, içine yalnız sur ve kapı kurulur.</span></div></div><div class="row"><div><b>Dünya</b><span>“Dünya” düğmesi komşu vadileri gösterir. Kervanla mal değiştir, hediyeyle dost ol, dostluk 60 olunca ittifak kur: müttefikler akından önce savaşçı yollar. Komşuya akın ganimet getirir, ama öfkelenen klan öç almaya gelir. Çağ atladıkça uzak vadiler açılır.</span></div></div><div class="row"><div><b>Keşif</b><span>Karanlık bölgelerde mağara, pınar, obsidyen ocağı gibi yerler saklı. Bulunca parlar; yanına birini gönder, ödülünü al.</span></div></div><div class="row"><div><b>Fare</b><span>Sol tık seçer, sürükleyince alan seçer. Sağ tık emir verir: topla, saldır, kur, yürü. Tekerlek yakınlaştırır, orta tuş haritayı kaydırır. Çift tık ekrandaki aynı türü seçer.</span></div></div><div class="row"><div><b>Dokunmatik</b><span>Dokun ve seç, sonra hedefe dokun. Parmakla kaydır, iki parmakla yakınlaştır. “Alan seç” açıkken sürükleyerek grup seçilir.</span></div></div><div class="row"><div><b>Klavye</b><span>Ok tuşları haritayı kaydırır. Harfler paneldeki işlemlerdir. H ocağa döner, M dünya haritasını açar, nokta boştaki toplayıcıyı, virgül savaşçıları seçer. Ctrl+1–9 grup kurar, 1–9 çağırır. Boşluk duraklatır.</span></div></div><div class="row"><div><b>Döngü</b><span>Ateşi yak, klanı büyüt, tapınağı kur, dikilitaşları dik, akınları püskürt. Sekiz taştan sonra tapınağı gömüp yeni bir tepeye göç et; ata mirasıyla daha güçlü başla. Kaynaklar yenilenir, oyunun sonu yoktur.</span></div></div>`,
+    yardim: () => `<div class="row"><div><b>Mevsimler</b><span>Her gün bir mevsimdir. Dördüncü gün kış gelir: yabani yiyecek ve tarla yarı verir, ocak daha çok odun yakar. Sakin dışındaki zorluklarda klan kışın stoktan yer ve geceleri ışığın dışında üşür. Sonbaharda yiyecek ve odun biriktir.</span></div></div><div class="row"><div><b>Akınlar</b><span>Üçüncü akından sonra düşman birkaç yönden gelebilir; davullar çalınca yönleri küçük haritada kırmızı yanar. Yağmacılar ambara ve tarlaya, yıkıcılar sura ve kuleye saldırır.</span></div></div><div class="row"><div><b>Savunma</b><span>Boştaki savaşçılar merkeze ya da yapılara saldıranların üstüne kendiliğinden gider, iş bitince yerine döner. İşçiler silahlı düşmandan kaçar, yakındaki boş eve sığınır, tehlike geçince işine döner. İşçiye düşmanı gösterip saldır dersen kaçmaz. Menüden kapatabilirsin.</span></div></div><div class="row"><div><b>Saldırı yeri</b><span>Vurulan yerin üstünde kırmızı işaret yanar, küçük haritada da görünür. Ekran dışındaysa kenarda kırmızı ok çıkar: dokun ya da N’ye bas, oraya gidersin.</span></div></div><div class="row"><div><b>Diziliş</b><span>En az iki savaşçı seçince Küme, Saf, Kol ve Çember düğmeleri çıkar. Basınca oldukları yerde dizilirler, sonraki yürüyüşlerde de o düzeni korurlar.</span></div></div><div class="row"><div><b>Çağlar ve atlar</b><span>Bakırdan sonra Tunç, Demir ve Kale çağı gelir, ardından sınırsız altın çağ basamakları. Sur, kapı ve kuleler her çağda kendiliğinden güçlenir. Tunç çağında ahır kur, at evcilleştirmeyi araştır, atlı yetiştir. Atlılar hızlıdır ama evlere giremez; mızraklılar onlara %60 sert vurur.</span></div></div><div class="row"><div><b>Yükselti ve dereler</b><span>Yokuş yukarı yürüyen yavaşlar. Yüksekten vuran daha sert vurur, aşağıdan vuran zayıf kalır. Dereler sığdır: herkes geçer ama yavaşlar, içine yalnız sur ve kapı kurulur.</span></div></div><div class="row"><div><b>Dünya</b><span>“Dünya” düğmesi komşu vadileri gösterir. Kervanla mal değiştir, hediyeyle dost ol, dostluk 60 olunca ittifak kur: müttefikler akından önce savaşçı yollar. Komşuya akın ganimet getirir, ama öfkelenen klan öç almaya gelir. Çağ atladıkça uzak vadiler açılır.</span></div></div><div class="row"><div><b>Keşif</b><span>Karanlık bölgelerde mağara, pınar, obsidyen ocağı gibi yerler saklı. Bulunca parlar; yanına birini gönder, ödülünü al.</span></div></div><div class="row"><div><b>Fare</b><span>Sol tık seçer, sürükleyince alan seçer. Sağ tık emir verir: topla, saldır, kur, yürü. Tekerlek yakınlaştırır, orta tuş haritayı kaydırır. Çift tık ekrandaki aynı türü seçer.</span></div></div><div class="row"><div><b>Dokunmatik</b><span>Dokun ve seç, sonra hedefe dokun. Parmakla kaydır, iki parmakla yakınlaştır. “Alan seç” açıkken sürükleyerek grup seçilir.</span></div></div><div class="row"><div><b>Klavye</b><span>Ok tuşları haritayı kaydırır. Harfler paneldeki işlemlerdir. H ocağa döner, M dünya haritasını açar, nokta boştaki toplayıcıyı, virgül savaşçıları seçer. Ctrl+1–9 grup kurar, 1–9 çağırır. Boşluk duraklatır.</span></div></div><div class="row"><div><b>Döngü</b><span>Ateşi yak, klanı büyüt, tapınağı kur, dikilitaşları dik, akınları püskürt. Sekiz taştan sonra tapınağı gömüp yeni bir tepeye göç et; ata mirasıyla daha güçlü başla. Kaynaklar yenilenir, oyunun sonu yoktur.</span></div></div>`,
     bilgi: () => LORE.map(([a, b]) => `<div class="row"><div><b>${a}</b><span>${b}</span></div></div>`).join(''),
   };
   modal(`<h2>${tabs[tab]}</h2><div class="tabs">${Object.entries(tabs).map(([k, v]) => `<button data-a="tab:${k}" class="${k === tab ? 'on' : ''}">${v}</button>`).join('')}</div>${body[tab]()}`, {
@@ -239,7 +245,7 @@ function saldiri(o) {
   const x = o.b ? o.x + o.s / 2 : o.x, y = o.b ? o.y + o.s / 2 : o.y, n = performance.now(); let s = null, bd = 8; for (const q of ui.sal) { const d = Math.hypot(q.x - x, q.y - y); if (d < bd) { bd = d; s = q; } }
   if (s) { s.x += (x - s.x) * .3; s.y += (y - s.y) * .3; s.t = G.t; s.o = o; return; }
   s = { x, y, t: G.t, o }; ui.sal.push(s); if (ui.sal.length > 4) ui.sal.sort((a, b) => b.t - a.t).pop();
-  if (n - sonSal > 7000) { sonSal = n; const [a, b] = toScr(x, y); if (a < 0 || b < 0 || a > W || b > H) { say(`${(o.b ? B : U)[o.k].n} saldırı altında`, 1); sfx('raid'); } }
+  if (n - sonSal > 7000) { sonSal = n; const [a, b] = toScr(x, y); if (a < 0 || b < 0 || a > W || b > H) { say(`${o.b ? bAd(o.k) : U[o.k].n} saldırı altında`, 1); sfx('raid'); } }
 }
 let salI = 0; const salGit = i => { const s = ui.sal[i === undefined ? salI++ % (ui.sal.length || 1) : i]; if (s) { go(s.x, s.y); clampCam(); sfx('click'); } };
 for (let i = 0; i < 4; i++) { const b = document.createElement('button'); b.hidden = true; b.innerHTML = '<svg viewBox="-24 -24 48 48"><path d="M23 0L9 -12V12z" fill="#e33d1e" stroke="#fff3c8" stroke-width="2" stroke-linejoin="round"/><circle r="14" fill="#e33d1e" stroke="#fff3c8" stroke-width="2"/></svg><b>!</b>'; b.onclick = () => salGit(i); $('sal').append(b); }
@@ -252,7 +258,7 @@ function salCiz() {   // ekran dışındaki saldırılar için kenarda ok
     for (const q of kut) if (X > q.left - 28 && X < q.right + 28 && Y > q.top - 28 && Y < q.bottom + 28) Y = q.top < H / 2 ? q.bottom + 30 : q.top - 30;
     for (const q of kut) if (q.top > H / 2 && X > q.left - 28 && X < q.right + 28 && Y > q.top - 28) Y = q.top - 30;
     for (const [p, q] of yer) if (Math.hypot(p - X, q - Y) < 46) { if (X < 60 || X > W - 60) Y += Y > H / 2 ? -48 : 48; else X += X > W / 2 ? -48 : 48; } yer.push([X, Y]);
-    b.hidden = false; b.style.transform = `translate(${X}px,${Y}px)`; b.firstChild.style.transform = `rotate(${Math.atan2(y - Y, x - X) * 57.3}deg)`; const ad = `${(s.o.b ? B : U)[s.o.k].n} saldırı altında, oraya git (N)`; if (b.title !== ad) { b.title = ad; b.setAttribute('aria-label', ad); }
+    b.hidden = false; b.style.transform = `translate(${X}px,${Y}px)`; b.firstChild.style.transform = `rotate(${Math.atan2(y - Y, x - X) * 57.3}deg)`; const ad = `${s.o.b ? bAd(s.o.k) : U[s.o.k].n} saldırı altında, oraya git (N)`; if (b.title !== ad) { b.title = ad; b.setAttribute('aria-label', ad); }
   }
 }
 
@@ -265,26 +271,26 @@ const DIZD = ['Serbest dururlar, herkes kendi hızıyla yürür.', 'Yan yana diz
 const yerIzi = p => addFx({ t: 'ping', x: p[1], y: p[2], r: .4 });
 function panel() {
   const us = selU(), b = selB(), one = ui.sel.size === 1 ? G.by.get([...ui.sel][0]) : null; ui.one = b;
-  const s = [rev, G.age, G.lit, pillars(), G.diz, Object.values(G.tech).join(), [...ui.sel].join(), b && b.prog >= 1, b && inside(b).length, G.blds.some(b => b.team === 0 && b.prog >= 1 && B[b.k].ev), b && b.q.map(q => q.k || q.t).join(), placing, !!G.blds.find(b => b.k === 'tapinak'), canBury()].join('|');
+  const s = [rev, G.age, G.alt, G.lit, pillars(), G.diz, Object.values(G.tech).join(), [...ui.sel].join(), b && b.prog >= 1, b && inside(b).length, G.blds.some(b => b.team === 0 && b.prog >= 1 && B[b.k].ev), b && b.q.map(q => q.k || q.t).join(), placing, !!G.blds.find(b => b.k === 'tapinak'), canBury()].join('|');
   if (s !== sig) {
     sig = s; acts = []; let who = '';
     if (us.length) {
       const v = us.filter(u => u.k === 'insan'), c = {}; us.forEach(u => c[u.k] = (c[u.k] || 0) + 1);
       who = us.length === 1 ? `<b>${U[us[0].k].n}</b><p id="live"></p>` : `<b>${us.length} kişi</b><p>${Object.entries(c).map(([k, n]) => n + ' ' + U[k].n.toLocaleLowerCase('tr')).join(', ')}</p>`;
-      if (v.length) for (const k of BUILD) if (B[k].age <= G.age && !(B[k].one && G.blds.some(b => b.k === k))) A('b' + k, B[k].n, k, B[k].c, () => { placing = placing === k ? null : k; if (placing) { ui.ghost = null; const [x, y] = toTile(W / 2, H / 2); if (coarse) ghostAt(x, y); say(coarse ? 'Yere dokunup yerleştir, aynı yere tekrar dokununca kurulur' : 'Yer seç, sol tıkla kur', 0, 2600); } else ui.ghost = null; rev++; }, { d: B[k].d, on: placing === k });
+      if (v.length) for (const k of BUILD) if (B[k].age <= G.age && !(B[k].one && G.blds.some(b => b.k === k))) A('b' + k, bAd(k), k, B[k].c, () => { placing = placing === k ? null : k; if (placing) { ui.ghost = null; const [x, y] = toTile(W / 2, H / 2); if (coarse) ghostAt(x, y); say(coarse ? 'Yere dokunup yerleştir, aynı yere tekrar dokununca kurulur' : 'Yer seç, sol tıkla kur', 0, 2600); } else ui.ghost = null; rev++; }, { d: B[k].d, on: placing === k });
       if (v.length && G.age < 1) who += '<p>Yemiş, odun ve çakmaktaşı topla.</p>'; else if (v.length && placing) who += '<p>Vazgeçmek için aynı düğmeye bas.</p>';
       const er = us.filter(u => U[u.k].mil); if (er.length > 1 && er.length === us.length) DIZ.forEach((n, i) => A('d' + i, n, null, null, () => { hizala(selU(), i).forEach(yerIzi); rev++; }, { on: (G.diz || 0) === i, d: DIZD[i], ic: DIZI[i] }));
-      if (G.blds.some(b => b.team === 0 && b.prog >= 1 && B[b.k].ev)) A('gir', 'Eve gir', 'kulube', null, () => hide(us), { d: 'En yakın boş kulübeye ya da kuleye sığın. İçeride kimse zarar görmez, yaralar iyileşir.' });
+      if (us.some(u => !U[u.k].at) && G.blds.some(b => b.team === 0 && b.prog >= 1 && B[b.k].ev)) A('gir', 'Eve gir', 'kulube', null, () => hide(us), { d: 'En yakın boş kulübeye ya da kuleye sığın. İçeride kimse zarar görmez, yaralar iyileşir.' });
       A('stop', 'Dur', null, null, () => us.forEach(stop), { d: 'Emri iptal et', ic: '<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/>' });
     } else if (b) {
-      who = `<b>${B[b.k].n}</b><p id="live">${B[b.k].d}</p><div id="que"></div>`;
+      who = `<b>${bAd(b.k)}</b><p id="live">${B[b.k].d}</p><div id="que"></div>`;
       if (b.prog >= 1) {
         const qu = k => { if (U[k].age <= G.age && (!U[k].tech || G.tech[U[k].tech])) A('u' + k, U[k].n, k, U[k].c, () => err(enqueue(b, 'u', k)), { d: U[k].d + ` Can ${Math.round(U[k].hp * M.hp)}, saldırı ${Math.round(U[k].atk * M.atk)}.` }); };
         if (b.k === 'ocak') {
           if (!G.lit) A('fire', 'Ateşi yak', 'ates', AGES[1].c, fire, { big: 1, d: 'Çakmaktaşı ve kuru ot. Her şey bununla başlar.' });
-          qu('insan'); if (G.lit && AGES[G.age + 1]) A('age', AGES[G.age + 1].n, 'cag', AGES[G.age + 1].c, () => err(enqueue(b, 'a')), { big: 1, d: AGES[G.age + 1].d, why: ageBlock });
+          qu('insan'); if (G.lit) { const a = sonraki(); A('age', a.n, 'cag', a.c, () => err(enqueue(b, 'a')), { big: 1, d: a.d, why: ageBlock }); }
         }
-        if (b.k === 'avkampi') ['mizrak', 'okcu', 'kopek', 'savasci'].forEach(qu);
+        if (b.k === 'avkampi') ['mizrak', 'okcu', 'kopek', 'savasci', 'demir'].forEach(qu); if (b.k === 'ahir') ['atli', 'atokcu', 'zirhli'].forEach(qu);
         if (b.k === 'tapinak') {
           if (pillars() < 12) A('pil', 'Dikilitaş dik', 'tilki', pilCost(), () => err(enqueue(b, 'p')), { big: 1, d: `Taş kesilir, şölen verilir, üç hayvandan birini seçersin. ${pillars()}/12` });
           qu('saman'); for (const k in RITES) A('r' + k, RITES[k].n, k, RITES[k].c, () => { if (!err(rite(k))) sfx('good'); }, { d: RITES[k].d });
@@ -294,7 +300,7 @@ function panel() {
       }
       if (B[b.k].ev && inside(b).length) A('cik', `Dışarı çıkar (${inside(b).length})`, 'insan', null, () => { goOut(b); rev++; }, { big: 1, d: 'Herkes çıkar, işçiler işine döner' });
       if (b.k !== 'ocak') A('del', 'Yık', null, null, () => { ui.sel.clear(); const c = B[b.k].c || {}; for (const r in c) G.res[r] += Math.round(c[r] * .4); rmBld(b); addFx({ t: 'puff', x: b.x + b.s / 2, y: b.y + b.s / 2, r: 50 }); }, { sure: 1, d: 'Yapıyı kaldırır, maliyetin %40’ı geri gelir', ic: '<path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>' });
-    } else if (one) who = `<b>${(one.b ? B : U)[one.k].n}</b><p id="live"></p>`;
+    } else if (one) who = `<b>${one.b ? bAd(one.k) : U[one.k].n}</b><p id="live"></p>`;
     $('panel').hidden = !who; $('who').innerHTML = who;
     $('acts').innerHTML = acts.map((a, i) => `<button class="act ${a.big ? 'big' : ''} ${a.on ? 'on' : ''}" data-i="${i}">${a.img ? `<img alt="" src="${icon(a.img)}">` : `<svg viewBox="0 0 24 24">${a.ic}</svg>`}<span>${a.n}</span>${a.c ? cost(a.c) : ''}<kbd>${(KEYS[i] || '').toUpperCase()}</kbd></button>`).join('');
     if ($('que') && b) $('que').innerHTML = b.q.map((q, i) => `<button data-q="${i}" title="İptal et"><img alt="" src="${icon(q.t === 'a' ? 'cag' : q.t === 'p' ? 'tilki' : q.k)}"></button>`).join('');
@@ -350,7 +356,7 @@ function hud() {
   const p = pop(), c = cap();
   const h = RES.map(k => `<div class="r" title="${RN[k]}">${svg(k)}<b>${Math.floor(G.res[k])}</b></div>`).join('') + `<div class="r ${p >= c ? 'full' : ''}" title="Nüfus">${svg('pop')}<b>${p}/${c}</b></div>`;
   if (h !== hudS) $('res').innerHTML = hudS = h;
-  $('sky').firstElementChild.style.setProperty('--p', tod() * 100 + '%'); const st = `${dayN()}. gün, ${season().n} · ${AGES[G.age].n}`; if ($('sky').lastElementChild.textContent !== st) $('sky').lastElementChild.textContent = st;
+  $('sky').firstElementChild.style.setProperty('--p', tod() * 100 + '%'); const st = `${dayN()}. gün, ${season().n} · ${cagAd()}`; if ($('sky').lastElementChild.textContent !== st) $('sky').lastElementChild.textContent = st;
   const gd = guide(), q = quest(), [a, b] = q.p(), qs = gd ? `<div class="gd"><b>${gd.n}</b><span>${off ? how('Hedef ekran dışında, ok yönünde. Haritayı sürükle.', 'Hedef ekran dışında. Ok tuşlarıyla o yöne kaydır.') : gd.d()}</span><u><i style="width:${(G.tut + 1) / GUIDE.length * 100}%"></i></u><button data-g="1">${gd.end ? 'Tamam' : 'Rehberi kapat'}</button></div>` : `<b>${q.n}</b><span>${q.d}${b > 1 ? ` ${Math.max(0, Math.min(a, b)) | 0}/${b}` : ''}</span><u><i style="width:${clamp(a / b, 0, 1) * 100}%"></i></u>`; if ($('quest').dataset.s !== qs) { $('quest').innerHTML = qs; $('quest').dataset.s = qs; }
   $('msgs').style.top = W <= 760 ? $('quest').getBoundingClientRect().bottom + 12 + 'px' : '';
   const n = G.units.filter(u => u.k === 'insan' && u.st === 'idle' && !u.kac).length; $('bIdle').textContent = 'Boşta ' + n; $('bIdle').disabled = !n; $('bIdle').classList.toggle('on', n > 0); $('bAuto').classList.toggle('on', !!G.auto); { const d = G.w.e.some(e => e.k === 'dus'), n = G.w.e.length; $('bDunya').textContent = n ? `Dünya ${n}` : 'Dünya'; $('bDunya').classList.toggle('teh', d); } $('bArmy').disabled = !G.units.some(u => u.team === 0 && U[u.k].mil);
@@ -383,7 +389,7 @@ function command(sx, sy) {
   if (t && (t.team === 1 || (t.team === 2))) { us.forEach(u => oAttack(u, t)); addFx({ t: 'ping', x: t.b ? t.x + t.s / 2 : t.x, y: t.b ? t.y + t.s / 2 : t.y, c: '#ff5a3c' }); return; }
   if (p.b) {
     addFx({ t: 'ping', x: p.b.x + p.b.s / 2, y: p.b.y + p.b.s / 2 });
-    if (B[p.b.k].ev && p.b.prog >= 1) { const fix = p.b.hp < maxHp(p.b) - 1 ? v : []; fix.forEach(u => oBuild(u, p.b)); hide(us.filter(u => !fix.includes(u)), p.b); return; }
+    if (B[p.b.k].ev && p.b.prog >= 1) { const fix = p.b.hp < maxHp(p.b) - 1 ? v : []; fix.forEach(u => oBuild(u, p.b)); hide(us.filter(u => !fix.includes(u) && !U[u.k].at), p.b); mv(us.filter(u => U[u.k].at)); return; }
     mv(o); if (!v.length) return;
     if (p.b.prog < 1 || p.b.hp < maxHp(p.b) - 1) v.forEach(u => oBuild(u, p.b)); else if (p.b.k === 'tarla') v.forEach(u => oGather(u, { b: p.b.id })); else if (B[p.b.k].drop && v.some(u => u.ca > 0)) v.forEach(u => { if (u.ca > 0) { stop(u); u.st = 'ret'; } }); else mv(v); return;
   }
@@ -448,7 +454,7 @@ const hot = window.claude?.hot; try { hot?.snapshot?.(() => started ? { s: save(
 
 // ---- döngü ----
 let last = 0, acc = 0, hudT = 0, known = false;
-function begin() { started = true; ui.sal = []; ui.sel.clear(); paused = false; buildGround(); fogUpdate(); go(HX + .5, HY + .5); cam.z = W < 600 ? .95 : 1.25; rev++; hud(); panel(); drawMini($('mini'), ui.sal); persist(true); }
+function begin() { CES.length = 0; started = true; ui.sal = []; ui.sel.clear(); paused = false; buildGround(); fogUpdate(); go(HX + .5, HY + .5); cam.z = W < 600 ? .95 : 1.25; rev++; hud(); panel(); drawMini($('mini'), ui.sal); persist(true); }
 function frame(n) {
   requestAnimationFrame(frame); if (!started) { last = n; return; } quality(n - last); const dt = Math.min(.1, (n - last) / 1000); last = n;
   if (playing()) { acc += dt * speed; let i = 0; while (acc >= .05 && i++ < 8) { tick(.05); acc -= .05; if (modalOpen) { acc = 0; break; } } if (i >= 8) acc = 0; }
