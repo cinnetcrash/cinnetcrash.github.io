@@ -61,10 +61,12 @@ textarea{width:100%;font:500 14px/1.35 ui-monospace,Menlo,Consolas,monospace;bac
 #arrow{position:fixed;left:0;top:0;width:0;height:0;z-index:5;pointer-events:none}#arrow[hidden]{display:none}#arrow svg{position:absolute;left:-20px;bottom:0;width:40px;height:46px;animation:bob .7s ease-in-out infinite alternate}@keyframes bob{to{transform:translateY(-10px)}}
 .gd{background:var(--ink);color:#421611;text-shadow:none;border-radius:12px;padding:10px 12px;box-shadow:0 4px 0 var(--deep)}.gd u{background:#dcc49c!important}.gd button{min-height:44px;margin:4px 0 -8px -10px;padding:0 10px;font-weight:800;color:#8a2f1e}
 #load{font-weight:700;text-align:center}
+button.mut{background:none;border:0;padding:0 4px;margin:0;color:inherit;cursor:pointer;pointer-events:auto;min-height:32px}button.mut:focus-visible{outline:3px solid #ffd25e;border-radius:8px}
+.mt{display:flex;gap:12px;align-items:center;margin:4px 0 12px}.mt svg{width:52px;height:52px;flex:none}.mt b,.mt span{display:block}.mt b{font-size:20px}.kl{margin:0 0 10px}.kl>b{display:block;margin-bottom:4px}.kl>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 10px}.kl span{display:flex;align-items:center;gap:7px;background:var(--deep);border-radius:8px;padding:6px 10px}.kl svg{width:22px;height:22px;flex:none}.kl i{margin-left:auto;font-style:normal;font-weight:800}.kl .yok{opacity:.55}.nd p{display:flex;justify-content:space-between;margin:0;padding:5px 2px;border-bottom:1px solid rgba(255,240,210,.14)}.nd b{color:#cfe07a}.nd .ek{color:#ffa07a}
 @media(max-width:760px){#ctl button{min-width:40px;padding:0 6px}#res{gap:0 11px}.r{font-size:15.5px;gap:3px}.r svg{width:18px;height:18px}#sky i{display:none}#sky{font-size:14px}
 #bot{flex-direction:column-reverse;align-items:stretch;gap:6px}#side{width:100%;display:flex;align-items:flex-end;justify-content:space-between;flex-direction:row-reverse}#mini{width:132px;height:66px;border-width:3px}#tools{flex-wrap:wrap}#tools button{padding:0 10px}
-#panel{grid-template-columns:minmax(0,1fr);gap:6px;padding:8px 10px}#who p{font-size:14px}#acts{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}.act{flex:none;width:78px}#quest{top:calc(100px + env(safe-area-inset-top,0px))}#msgs{top:calc(176px + env(safe-area-inset-top,0px))}#que{position:absolute;right:20px;margin-top:0}#que button{width:34px;height:34px}}
-@media(max-width:480px){#top{flex-wrap:wrap}#res{order:2;flex:1 0 100%}#sky{flex:1}#ctl button{height:40px}#quest{top:calc(92px + env(safe-area-inset-top,0px))}}
+#panel{grid-template-columns:minmax(0,1fr);gap:6px;padding:8px 10px}#who p{font-size:14px}#acts{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}.act{flex:none;width:78px}#quest{top:calc(var(--ust,92px) + 8px)}#msgs{top:calc(var(--ust,92px) + 84px)}#que{position:absolute;right:20px;margin-top:0}#que button{width:34px;height:34px}}
+@media(max-width:480px){#top{flex-wrap:wrap}#res{order:2;flex:1 0 100%}#sky{flex:1}#ctl button{height:40px}}
 @media(max-height:480px){#msgs{left:auto;right:10px;transform:none;width:auto;justify-items:end;max-width:calc(54vw - 34px)}#title header p{display:none}#title h1{font-size:44px;margin:0}#title nav{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;width:min(760px,96vw);max-width:none}#title nav>*{flex:1 1 200px;width:auto}#quest{width:min(360px,46vw)}#mini{width:120px;height:60px;border-width:3px}#panel{grid-template-columns:96px minmax(0,1fr);gap:8px}#who p{font-size:13.5px}#acts{max-height:92px;flex-wrap:nowrap;overflow-x:auto}#acts .act{flex:none;width:76px}.gd{padding:6px 10px}#quest .gd span{font-size:14px}#quest{top:calc(58px + env(safe-area-inset-top,0px))}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -80,8 +82,8 @@ textarea{width:100%;font:500 14px/1.35 ui-monospace,Menlo,Consolas,monospace;bac
 <div id="sal"></div><div id="tip"></div><div id="arrow" aria-hidden="true" hidden><svg viewBox="0 0 40 46"><path d="M20 45L3 25h9V2h16v23h9z" fill="#ffd25e" stroke="#421611" stroke-width="3" stroke-linejoin="round"/></svg></div>
 <div class="modal" id="modal" hidden><div class="box" role="dialog" aria-modal="true"></div></div>
 <div id="title"><canvas></canvas><header><h1>Taş Tepeler</h1><p>Karanlıkta bir avuç insan. Önce ateş, sonra taşlar.</p><span id="ver"></span></header><nav id="nav"><div id="load">Kayıtlar aranıyor…</div></nav></div>
-<script src="data.js?v=0.16.0-beta"></script><script src="sim.js?v=0.16.0-beta"></script><script src="sunucu.js?v=0.16.0-beta"></script>
-<script src="dunya.js?v=0.16.0-beta"></script>
-<script src="cevrimici.js?v=0.16.0-beta"></script><script src="render.js?v=0.16.0-beta"></script><script src="harita.js?v=0.16.0-beta"></script><script src="ui.js?v=0.16.0-beta"></script>
+<script src="data.js?v=0.17.0-beta"></script><script src="sim.js?v=0.17.0-beta"></script><script src="uretim.js?v=0.17.0-beta"></script><script src="sunucu.js?v=0.17.0-beta"></script>
+<script src="dunya.js?v=0.17.0-beta"></script>
+<script src="cevrimici.js?v=0.17.0-beta"></script><script src="render.js?v=0.17.0-beta"></script><script src="yapi.js?v=0.17.0-beta"></script><script src="harita.js?v=0.17.0-beta"></script><script src="ses.js?v=0.17.0-beta"></script><script src="ui.js?v=0.17.0-beta"></script>
 </body>
 </html>
