@@ -1,0 +1,19 @@
+{
+  "name": "Çelik Hat",
+  "short_name": "Çelik Hat",
+  "description": "Modern askeri temalı, sonsuz dalgalı kule savunma oyunu. An endless-wave tower defense game.",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#06070c",
+  "theme_color": "#12152a",
+  "categories": ["games", "strategy"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -353,6 +353,20 @@ const SOUNDS = {
     s._o(o, t + 0.09, 0.7, { f0: 64, f1: 22, g: 0.9 });                                                // ikinci vuruş
     s._n(o, t + 0.25, 1.5, { f0: 300, f1: 50, g: 0.35, a: 0.2, brown: true });
   } },
+  // karargâhın son büyük patlaması: derin gümleme, ardından çöken beton ve uzun uğultu
+  hqfall: { vol: 1.0, send: 0.85, dur: 3.4, pri: 1, duck: 0.35, fn(s, o, t, r) {
+    s._boom(o, t, r * 0.78, 1.9);
+    s._boom(o, t + 0.16, r * 0.9, 1.2);
+    s._o(o, t, 2.6, { f0: 62, f1: 26, g: 0.5, a: 0.02 });
+    s._n(o, t + 0.2, 2.6, { f0: 1100, f1: 70, g: 0.5, a: 0.3 });
+    for (let i = 0; i < 14; i++) s._n(o, t + 0.5 + R() * 2.2, 0.04 + R() * 0.07, { type: 'bandpass', f0: 500 + R() * 2400, q: 4, g: 0.1 + R() * 0.14 });
+  } },
+  // enkazı ezen paletler: kısa metal çatırtısı
+  crush: { vol: 0.7, send: 0.3, dur: 0.6, fn(s, o, t, r) {
+    s._n(o, t, 0.28, { f0: 1800, f1: 260, g: 0.5, a: 0.01 });
+    s._o(o, t, 0.3, { type: 'sawtooth', f0: 240 * r, f1: 60, lp: 900, g: 0.2, a: 0.01 });
+    for (let i = 0; i < 5; i++) s._n(o, t + 0.03 + R() * 0.3, 0.02 + R() * 0.04, { type: 'bandpass', f0: 1200 + R() * 3000, q: 5, g: 0.16 + R() * 0.12 });
+  } },
   hit: { vol: 0.6, send: 0.45, dur: 0.8, fn(s, o, t, r) {
     s._boom(o, t, r * 1.15, 0.65);
     for (let i = 0; i < 2; i++) s._o(o, t + 0.02 + R() * 0.08, 0.09, { f0: 1900 + R() * 2200, g: 0.1 });   // zırha çarpan şarapnel

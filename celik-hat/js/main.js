@@ -4,6 +4,7 @@ import { View, envForWave } from './render.js';
 import { UI } from './ui.js';
 import { Sfx } from './audio.js';
 import { Music } from './music.js';
+import { t, up, lang, setLang, pickLang } from './i18n.js';
 import { T, COLS, ROWS, TOWERS, TOWER_ORDER, AIR_OPTS, AIR_KEY, TUNE, DIFFICULTIES, TARGET_MODES, LANE_WAVES, HQ } from './config.js';
 
 const STEP = 1 / 60;
@@ -15,6 +16,7 @@ const store = {
 
 const st = { screen: 'title', mode: null, selected: null, speed: 1, paused: false, muted: !!store.get('muted', false), music: !!store.get('music', true), hd: !!store.get('hd', true), diff: store.get('diff', 'normal') };
 if (!DIFFICULTIES.some((d) => d.id === st.diff)) st.diff = 'normal';
+setLang(pickLang(store.get('lang', null)));
 let view, ui, sim, endTimer = 0;
 const sfx = new Sfx(); sfx.muted = st.muted;
 // Müzik: ses bağlamı ilk dokunuşta açılınca kurulur; kendi kanalından ana çıkışa bağlanır.
@@ -46,11 +48,19 @@ function fail(msg) {
   d.textContent = msg; document.body.appendChild(d);
 }
 
+// Çentikli telefonlarda güvenli alan: oyun sahnesi çentiğin ve ana ekran çubuğunun içinde kalmaz.
+const safeProbe = document.createElement('div');
+safeProbe.className = 'safe-probe'; document.body.appendChild(safeProbe);
+function safeArea() {
+  const c = getComputedStyle(safeProbe), n = (v) => parseFloat(v) || 0;
+  return { t: n(c.paddingTop), r: n(c.paddingRight), b: n(c.paddingBottom), l: n(c.paddingLeft) };
+}
 function layout() {
-  const r = view.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
+  const sa = safeArea(), W = Math.max(200, window.innerWidth - sa.l - sa.r), H = Math.max(200, window.innerHeight - sa.t - sa.b);
+  const r = view.resize(W, H, window.devicePixelRatio || 1);
   stage.style.width = r.cssW + 'px'; stage.style.height = r.cssH + 'px';
-  stage.style.left = Math.max(0, Math.floor((window.innerWidth - r.cssW) / 2)) + 'px';
-  stage.style.top = Math.max(0, Math.floor((window.innerHeight - r.cssH) / 2)) + 'px';
+  stage.style.left = sa.l + Math.max(0, Math.floor((W - r.cssW) / 2)) + 'px';
+  stage.style.top = sa.t + Math.max(0, Math.floor((H - r.cssH) / 2)) + 'px';
   const u = Math.max(r.ui, Math.min(r.cssW / 640, r.cssH / 400), 1.25);
   document.documentElement.style.setProperty('--u', u + 'px');
   refit(true);
@@ -98,17 +108,19 @@ function startGame() {
   st.screen = 'game'; st.mode = null; st.selected = null; st.paused = false; st.speed = 1;
   ui.showGame();
   refit(true);
-  ui.banner('MEVZİLERİ KUR', 'Alttan bir kule seç, yolun kenarına yerleştir');
+  ui.banner(t('MEVZİLERİ KUR', 'BUILD YOUR DEFENSES'), t('Alttan bir kule seç, yolun kenarına yerleştir', 'Pick a tower below and place it beside the road'));
   tipRepair = false;
 }
 function endGame() {
   // sonsuz oyun: sonuç, ulaşılan dalgadır. (Eski sürümün 'zafer' kaydı 21 olarak saklanırdı; aynı ölçekte kalır.)
-  const best = store.get('best', {}), score = sim.wave, won = !(best[st.diff] >= score) && score > 1;
+  const s0 = sim, best = store.get('best', {}), score = sim.wave, won = !(best[st.diff] >= score) && score > 1;
   if (!(best[st.diff] >= score)) { best[st.diff] = score; store.set('best', best); }
-  sfx.play('lose');
+  setTimeout(() => { if (sim === s0) sfx.play('lose'); }, 1900);
   st.mode = null; st.selected = null;
   const s = sim;
-  endTimer = setTimeout(() => { if (sim === s) ui.showEnd(won, s, DIFFICULTIES.find((d) => d.id === st.diff).name); }, 1500);
+  sfx.play('bigboom');
+  // karargâhın çöküşü izlensin diye sonuç ekranı biraz bekler
+  endTimer = setTimeout(() => { if (sim === s) ui.showEnd(won, s, DIFFICULTIES.find((d) => d.id === st.diff).name); }, 3200);
 }
 
 // ---------------------------------------------------------------- bildirim sırası
@@ -132,12 +144,12 @@ function nextNote() {
 }
 function giftText(g) {
   switch (g.kind) {
-    case 'cash': return '+' + g.amount + ' ek bütçe';
-    case 'life': return 'karargâh +' + g.amount + ' can';
-    case 'air': return 'hava desteği hazır';
-    case 'upgrade': return 'bir mevzi bedelsiz yükseltildi (' + g.tower.def.short + ')';
-    case 'boost': return 'cephane takviyesi, sıradaki dalgada hasar +%25';
-    case 'armor': return 'zırh takviyesi, sıradaki dalgada mevziler %40 az hasar alır';
+    case 'cash': return '+' + g.amount + t(' ek bütçe', ' bonus funds');
+    case 'life': return t('karargâh +' + g.amount + ' can', 'HQ +' + g.amount + ' health');
+    case 'air': return t('hava desteği hazır', 'air support ready');
+    case 'upgrade': return t('bir mevzi bedelsiz yükseltildi (', 'one tower upgraded for free (') + g.tower.def.short + ')';
+    case 'boost': return t('cephane takviyesi, sıradaki dalgada hasar +%25', 'ammo boost: +25% damage next wave');
+    case 'armor': return t('zırh takviyesi, sıradaki dalgada mevziler %40 az hasar alır', 'armor boost: towers take 40% less damage next wave');
     default: return g.name;
   }
 }
@@ -147,15 +159,16 @@ function setMode(m) {
   st.mode = m;
   if (m) st.selected = null;
 }
+const unlockAt = (n) => t(`${n}. dalgada açılır`, `Unlocks at wave ${n}`);
 function pickTower(type) {
   if (st.screen !== 'game' || sim.over) return;
-  if (!sim.towerUnlocked(type)) { sfx.play('deny'); announce(TOWERS[type].name.toLocaleUpperCase('tr') + ' KİLİTLİ', `${TOWERS[type].unlock + 1}. dalgada açılır`, true); return; }
+  if (!sim.towerUnlocked(type)) { sfx.play('deny'); announce(up(TOWERS[type].name) + t(' KİLİTLİ', ' LOCKED'), unlockAt(TOWERS[type].unlock + 1), true); return; }
   sfx.play('click');
   setMode(st.mode && st.mode.build === type ? null : { build: type });
 }
 function pickAir(i = 0) {
   if (st.screen !== 'game' || sim.over) return;
-  if (!sim.airUnlocked(i)) { sfx.play('deny'); announce(AIR_OPTS[i].name.toLocaleUpperCase('tr') + ' KİLİTLİ', `${AIR_OPTS[i].unlock + 1}. dalgada açılır`, true); return; }
+  if (!sim.airUnlocked(i)) { sfx.play('deny'); announce(up(AIR_OPTS[i].name) + t(' KİLİTLİ', ' LOCKED'), unlockAt(AIR_OPTS[i].unlock + 1), true); return; }
   if (sim.airCds[i] > 0) { sfx.play('deny'); return; }
   sfx.play('click');
   setMode(st.mode && st.mode.aim && st.mode.opt === i ? null : { aim: true, opt: i });
@@ -184,7 +197,7 @@ function repairAll() {
   const list = sim.towers.filter((t) => sim.repairCost(t) > 0).sort((a, b) => sim.repairCost(a) - sim.repairCost(b));
   let n = 0, total = 0;
   for (const t of list) { const c = sim.repairCost(t); if (sim.repair(t)) { n++; total += c; } }
-  if (n) ui.banner(`${n} MEVZİ ONARILDI`, '-' + total + ' bütçe'); else sfx.play('deny');
+  if (n) ui.banner(t(`${n} MEVZİ ONARILDI`, n === 1 ? '1 TOWER REPAIRED' : `${n} TOWERS REPAIRED`), '-' + total + t(' bütçe', ' funds')); else sfx.play('deny');
 }
 function cycleTarget() {
   const t = st.selected; if (!t) return;
@@ -197,6 +210,15 @@ function togglePause() {
 }
 // Görüntü kalitesi: yüksek (ince ızgara, yumuşak kenar) ya da klasik (iri piksel, daha hafif).
 function toggleQuality() { st.hd = !st.hd; store.set('hd', st.hd); store.set('drop', 0); view.hq = st.hd; view.resDrop = 0; slowT = 0; frameMs = 16; layout(); }
+// Dil: arayüz baştan kurulur; oyun durumu (dalga, mevziler) olduğu gibi kalır.
+function changeLang(id) {
+  if (id === lang()) return;
+  setLang(id); store.set('lang', id); sfx.unlock(); sfx.play('click');
+  ui.rebuild();
+  if (st.screen === 'title') ui.showTitle(st.diff, store.get('best', {}));
+  else { ui.showGame(); ui.showPause(st.paused); }
+  layout();
+}
 function toggleMute() { st.muted = !st.muted; sfx.setMuted(st.muted); store.set('muted', st.muted); syncMusic(); }
 function cycleSpeed() { st.speed = st.speed >= 3 ? 1 : st.speed + 1; sfx.play('click'); }
 
@@ -212,8 +234,8 @@ function clickAt(x, y, button) {
   if (st.mode && st.mode.build) {
     const type = st.mode.build, cost = TOWERS[type].levels[0].cost;
     if (here) { setMode(null); st.selected = here; sfx.play('click'); return; }
-    if (!sim.canBuild(c, r)) { sfx.play('deny'); ui.float(x, y, 'Buraya kurulamaz', 'red'); return; }
-    if (sim.money < cost) { sfx.play('deny'); ui.float(x, y, 'Bütçe yetersiz', 'red'); return; }
+    if (!sim.canBuild(c, r)) { sfx.play('deny'); ui.float(x, y, t('Buraya kurulamaz', "Can't build here"), 'red'); return; }
+    if (sim.money < cost) { sfx.play('deny'); ui.float(x, y, t('Bütçe yetersiz', 'Not enough funds'), 'red'); return; }
     sim.build(type, c, r);
     if (sim.money < cost) setMode(null);
     return;
@@ -223,9 +245,15 @@ function clickAt(x, y, button) {
 
 // ---------------------------------------------------------------- olaylar
 const FIRST_SEEN = {
-  jeep: 'Cipler mevzilere ateş açar — hasarlıyı onar [G]', heli: 'Helikopterler geliyor — makineli, füze ya da lazer gerekir', tank: 'Tanklar geliyor — toplarına dikkat, tanksavar kur',
-  boss: 'AĞIR TANK yaklaşıyor!', truck: 'Kamyonlar piyade taşıyor — alev makinesi iş görür', apc: 'Zırhlı araçlar geliyor', mlrs: 'Roketatarlar uzaktan vurur — önce onları sustur',
+  jeep: ['Cipler mevzilere ateş açar — hasarlıyı onar [G]', 'Jeeps fire on your towers — repair the damaged ones [G]'],
+  heli: ['Helikopterler geliyor — makineli, füze ya da lazer gerekir', 'Helicopters incoming — you need machine guns, missiles or lasers'],
+  tank: ['Tanklar geliyor — toplarına dikkat, tanksavar kur', 'Tanks incoming — watch their guns, build anti-tank'],
+  boss: ['AĞIR TANK yaklaşıyor!', 'HEAVY TANK approaching!'],
+  truck: ['Kamyonlar piyade taşıyor — alev makinesi iş görür', 'Trucks carry infantry — flamethrowers work well'],
+  apc: ['Zırhlı araçlar geliyor', 'Armored carriers incoming'],
+  mlrs: ['Roketatarlar uzaktan vurur — önce onları sustur', 'Rocket launchers strike from afar — silence them first'],
 };
+const NUM = [['', 'iki', 'üç', 'dört'], ['', 'two', 'three', 'four']];
 const seen = new Set();
 let tipRepair = false;
 // Sesin ekrandaki yeri: sağ–sol dengesi ve ekran ortasından uzaklık (ekran dışındaki ses kısılır).
@@ -249,8 +277,8 @@ function onEvent(ev) {
     case 'repair': sfx.play('repair', 0.05, at); break;
     case 'tdeath': {
       sfx.play('tdeath', 0, at);
-      const p = view.project(ev.x, 22, ev.z); ui.float(p.x, p.y, 'MEVZİ YIKILDI', 'red big');
-      if (!tipRepair) { tipRepair = true; ui.banner('MEVZİ KAYBEDİLDİ', 'Hasarlı kuleyi seçip onar [G] · hepsi için Shift + G'); }
+      const p = view.project(ev.x, 22, ev.z); ui.float(p.x, p.y, t('MEVZİ YIKILDI', 'TOWER DESTROYED'), 'red big');
+      if (!tipRepair) { tipRepair = true; ui.banner(t('MEVZİ KAYBEDİLDİ', 'TOWER LOST'), t('Hasarlı kuleyi seçip onar [G] · hepsi için Shift + G', 'Select a damaged tower and repair it [G] · Shift + G repairs all')); }
       break;
     }
     case 'death': {
@@ -262,26 +290,27 @@ function onEvent(ev) {
     case 'build': sfx.play('build', 0, at); break;
     case 'upgrade': sfx.play('upgrade', 0, at); break;
     case 'sell': sfx.play('sell', 0, at); break;
+    case 'crush': sfx.play('crush', 0.1, at); break;
     case 'strike': sfx.play('jet'); break;
     case 'strafe': sfx.play('gatling', 0.04, at); break;
     case 'supply': sfx.play('gift'); break;
-    case 'bonus': ui.banner('ERKEN BAŞLATMA', '+' + ev.amount + ' bütçe'); break;
+    case 'bonus': ui.banner(t('ERKEN BAŞLATMA', 'EARLY START'), '+' + ev.amount + t(' bütçe', ' funds')); break;
     case 'wave': {
       sfx.play('wave');
       view.setEnv(envForWave(ev.n));
       const ph = (ev.n - 1) % 21;
-      let sub = ph === 6 ? 'Akşam çöküyor' : ph === 13 ? 'Gece bastırdı' : ph === 20 ? 'Şafak söküyor' : ev.n > 1 && ph === 0 ? 'Gün ağardı' : '';
-      { const li = LANE_WAVES.indexOf(ev.n - 1); if (li > 0) sub = 'Düşman artık ' + ['', 'iki', 'üç', 'dört'][li] + ' hattan geliyor'; }
-      for (const { type } of sim.wavePreview(ev.n)) if (FIRST_SEEN[type] && !seen.has(type)) { seen.add(type); sub = FIRST_SEEN[type]; }
-      announce('DALGA ' + ev.n, sub, true);
+      let sub = ph === 6 ? t('Akşam çöküyor', 'Dusk is falling') : ph === 13 ? t('Gece bastırdı', 'Night has fallen') : ph === 20 ? t('Şafak söküyor', 'Dawn is breaking') : ev.n > 1 && ph === 0 ? t('Gün ağardı', 'Daylight') : '';
+      { const li = LANE_WAVES.indexOf(ev.n - 1); if (li > 0) sub = t(`Düşman artık ${NUM[0][li]} hattan geliyor`, `The enemy now comes along ${NUM[1][li]} lanes`); }
+      for (const { type } of sim.wavePreview(ev.n)) if (FIRST_SEEN[type] && !seen.has(type)) { seen.add(type); sub = t(...FIRST_SEEN[type]); }
+      announce(t('DALGA ', 'WAVE ') + ev.n, sub, true);
       break;
     }
     case 'cleared': {
       sfx.play('cleared');
       const g = ev.gift;
       if (g) setTimeout(() => sfx.play('gift'), 650);
-      announce('DALGA ' + ev.n + ' PÜSKÜRTÜLDÜ', '+' + ev.bonus + ' bütçe' + (g ? ' · Hediye: ' + giftText(g) : ''), true);
-      if (g && g.kind === 'upgrade') { const p = view.project(g.x, 24, g.z); ui.float(p.x, p.y, 'HEDİYE: SEVİYE ' + g.amount, 'gold big'); }
+      announce(t(`DALGA ${ev.n} PÜSKÜRTÜLDÜ`, `WAVE ${ev.n} REPELLED`), '+' + ev.bonus + t(' bütçe', ' funds') + (g ? t(' · Hediye: ', ' · Gift: ') + giftText(g) : ''), true);
+      if (g && g.kind === 'upgrade') { const p = view.project(g.x, 24, g.z); ui.float(p.x, p.y, t('HEDİYE: SEVİYE ', 'GIFT: LEVEL ') + g.amount, 'gold big'); }
       break;
     }
     case 'unlock': {
@@ -289,16 +318,17 @@ function onEvent(ev) {
       const air = ev.air || [];
       if (names.length || air.length || ev.airFaster) {
         // yeni silah, yeni hava seçeneği, kısalan bekleme ve üst seviye aynı dalgaya denk gelir: tek bildirimde toplanır
-        const parts = [...names, ...air.map((n) => n + ' (hava)')];
-        if (ev.airFaster) parts.push('hava desteği iki kat sık');
-        if (ev.level) parts.push('mevziler ' + ev.level + '. seviyeye çıkabilir');
-        announce(names.length ? 'YENİ SİLAH AÇILDI' : 'YENİ HAVA DESTEĞİ', parts.join(' · '), false, 'unlock');
-      } else if (ev.level) announce('ÜST SEVİYE AÇILDI', 'Bütün mevziler artık ' + ev.level + '. seviyeye yükseltilebilir', false, 'unlock');
+        const parts = [...names, ...air.map((n) => n + t(' (hava)', ' (air)'))];
+        if (ev.airFaster) parts.push(t('hava desteği iki kat sık', 'air support twice as often'));
+        if (ev.level) parts.push(t(`mevziler ${ev.level}. seviyeye çıkabilir`, `towers can reach level ${ev.level}`));
+        announce(names.length ? t('YENİ SİLAH AÇILDI', 'NEW WEAPON UNLOCKED') : t('YENİ HAVA DESTEĞİ', 'NEW AIR SUPPORT'), parts.join(' · '), false, 'unlock');
+      } else if (ev.level) announce(t('ÜST SEVİYE AÇILDI', 'HIGHER LEVEL UNLOCKED'), t(`Bütün mevziler artık ${ev.level}. seviyeye yükseltilebilir`, `All towers can now be upgraded to level ${ev.level}`), false, 'unlock');
       break;
     }
     case 'lane':
       // dalga püskürtüldü bildirimi okunsun diye biraz sonra
-      announce(['', 'DOĞU', 'KUZEY', 'GÜNEY'][ev.n - 1] + ' HATTI AÇILDI', 'Düşman artık ' + ['', 'iki', 'üç', 'dört'][ev.n - 1] + ' yönden geliyor · +' + ev.bonus + ' takviye bütçe', false, 'siren', () => refit(true));
+      announce(t(['', 'DOĞU', 'KUZEY', 'GÜNEY'][ev.n - 1] + ' HATTI AÇILDI', ['', 'EAST', 'NORTH', 'SOUTH'][ev.n - 1] + ' LANE OPENED'),
+        t(`Düşman artık ${NUM[0][ev.n - 1]} yönden geliyor · +${ev.bonus} takviye bütçe`, `The enemy now comes from ${NUM[1][ev.n - 1]} directions · +${ev.bonus} reinforcement funds`), false, 'siren', () => refit(true));
       break;
     case 'lost': endGame(); break;
   }
@@ -457,6 +487,7 @@ function frame(now) {
   canvas.style.cursor = st.mode ? 'crosshair' : 'default';
 
   view.update(dt, st.screen === 'game' ? simDt : dt);
+  if (view.hqEvent) { sfx.play(view.hqEvent === 2 ? 'hqfall' : 'boom', 0.05); view.hqEvent = 0; }
   view.render();
   ui.update(sim, st);
 }
@@ -466,7 +497,7 @@ function boot() {
     view = new View(canvas);
   } catch (e) {
     console.error(e);
-    fail('Oyun başlatılamadı: tarayıcı WebGL 2 desteklemiyor ya da grafik sürücüsü kapalı.');
+    fail(t('Oyun başlatılamadı: tarayıcı WebGL 2 desteklemiyor ya da grafik sürücüsü kapalı.', 'The game could not start: this browser does not support WebGL 2, or the graphics driver is disabled.'));
     return;
   }
   view.hq = st.hd;
@@ -474,13 +505,13 @@ function boot() {
   view.resDrop = st.hd ? Math.max(0, Math.min(8, store.get('drop', 0) | 0)) : 0;
   ui = new UI(stage, view.atlas, {
     tower: pickTower, air: pickAir, wave: startWave, speed: cycleSpeed, pause: togglePause, mute: toggleMute, music: toggleMusic, nextTrack, quality: toggleQuality,
-    upgrade, repair, sell, target: cycleTarget, start: startGame, menu: showTitle,
+    upgrade, repair, sell, target: cycleTarget, start: startGame, menu: showTitle, lang: changeLang,
     diff: (id) => { st.diff = id; store.set('diff', id); sfx.unlock(); sfx.play('click'); ui.showTitle(st.diff, store.get('best', {})); },
   });
   bindInput();
   layout();
   showTitle();
-  window.__celik = { get sim() { return sim; }, get music() { return music; }, view, ui, st, sfx, startGame, onEvent };
+  window.__celik = { get sim() { return sim; }, get music() { return music; }, view, ui, st, sfx, startGame, onEvent, changeLang, get lang() { return lang(); } };
   requestAnimationFrame((t) => { last = t; frame(t); });
 }
 boot();

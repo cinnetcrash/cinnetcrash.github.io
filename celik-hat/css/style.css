@@ -4,11 +4,19 @@
   --bg: #12152a; --panel: #1b2036; --panel2: #2a3152; --line: #080a14;
   --ink: #ecead8; --dim: #9aa0b8; --olive: #a9c94f; --gold: #f4c84c; --red: #ea5a43; --blue: #7cc0ff;
 }
+/* Yazı tipi oyunla birlikte gelir (Jersey 15, SIL Open Font License; fonts/OFL.txt): çevrimdışı da çalışır. */
+@font-face { font-family: 'Jersey 15'; font-style: normal; font-weight: 400; font-display: swap; src: url(../fonts/jersey15-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Jersey 15'; font-style: normal; font-weight: 400; font-display: swap; src: url(../fonts/jersey15-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 * { box-sizing: border-box; }
+.safe-probe { position: fixed; left: 0; top: 0; width: 0; height: 0; visibility: hidden; pointer-events: none;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
 html, body { margin: 0; height: 100%; background: #06070c; overflow: hidden; }
 body {
   font-family: 'Jersey 15', ui-monospace, 'Courier New', monospace; color: var(--ink); font-synthesis: none;
   -webkit-user-select: none; user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none; overscroll-behavior: none; position: fixed; inset: 0;
 }
 #stage { position: absolute; overflow: hidden; background: #06070c; }
 #view { display: block; image-rendering: pixelated; image-rendering: crisp-edges; image-rendering: pixelated; touch-action: none; }
@@ -129,6 +137,9 @@ b, h1, h2, button { font-weight: 400; }
   background: rgba(22, 26, 46, .94);
   box-shadow: 0 0 0 calc(var(--u) * 1) var(--line), 0 0 0 calc(var(--u) * 2) #3a4270, 0 0 0 calc(var(--u) * 3) var(--line), 0 calc(var(--u) * 8) 0 rgba(0, 0, 0, .35);
 }
+.langs { display: flex; gap: calc(var(--u) * 3); align-self: flex-end; margin-bottom: calc(var(--u) * -4); }
+.btn.lang { min-width: calc(var(--u) * 22); padding: calc(var(--u) * 3) calc(var(--u) * 5); font-size: calc(var(--u) * 9); color: var(--dim); }
+.btn.lang.on { background: #51652a; color: var(--ink); }
 .kicker { font-size: calc(var(--u) * 9); letter-spacing: .22em; color: var(--olive); }
 h1, h2 { margin: 0; line-height: 1; }
 h1 { font-size: calc(var(--u) * 50); letter-spacing: .03em; color: var(--ink); text-shadow: 0 calc(var(--u) * 3) 0 #51652a, 0 calc(var(--u) * 5) 0 var(--line); }

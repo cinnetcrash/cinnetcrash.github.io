@@ -153,7 +153,7 @@ export class View {
     this.env = 0; this.envT = 0; this._env = {};
 
     this.sim = null; this.selected = null; this.ghost = null; this.aim = null; this.buildMode = false;
-    this.wrecks = []; this.rings = []; this.dyn = []; this.jets = []; this.rubble = []; this.hqFlash = 0; this._smokeT = 0; this._gridKey = '';
+    this.wrecks = []; this.rings = []; this.dyn = []; this.jets = []; this.rubble = []; this.hqFlash = 0; this.hqDead = -1; this.hqBlast = 0; this.hqEvent = 0; this._smokeT = 0; this._gridKey = '';
 
     this._static = {};
     this._initDynamic();
@@ -373,6 +373,7 @@ export class View {
     else { this.ground.ctx.putImageData(this._pristine, 0, 0); this.ground.reset(); this.groundTex.needsUpdate = true; }
     this.sim = sim; this.selected = null; this.ghost = null; this.aim = null;
     this._lanes = 1; this._laneFlags(sim.lanes);
+    this.hqDead = -1; this.hqBlast = 0;
     this.wrecks.length = 0; this.rings.length = 0; this.dyn.length = 0; this.jets.length = 0; this.rubble.length = 0; this.particles.n = 0;
     this._gridKey = '';
   }
@@ -599,9 +600,25 @@ export class View {
         } else {
           const def = ENEMIES[ev.type];
           this.fxExplosion(ev.x, ev.y + 4, ev.z, def.r * (def.boss ? 2.2 : 1.25), !!def.boss, ev.air);
-          this.wrecks.push({ type: ev.type, x: ev.x, y: ev.y, z: ev.z, heading: ev.heading, t: 0, vy: 0, spin: ev.air ? rnd(-5, 5) : 0, id: idOf(Math.floor(rnd(250))) });
+          this.wrecks.push({ wid: ev.wid || 0, type: ev.type, x: ev.x, y: ev.y, z: ev.z, tx: ev.wid ? ev.wx : ev.x, tz: ev.wid ? ev.wz : ev.z, skid: rnd(0.35, 0.8) * (Math.random() < 0.5 ? -1 : 1), heading: ev.heading, t: 0, vy: 0, spin: ev.air ? rnd(-5, 5) : 0, id: idOf(Math.floor(rnd(250))) });
           if (this.wrecks.length > 28) this.wrecks.shift();
         }
+        break;
+      }
+      case 'crush': {                                   // ağır araç enkazın üstünden geçti: enkaz ezilir
+        const k = this.wrecks.find((q) => q.wid === ev.id);
+        if (k && !k.flat) { k.flat = true; k.t = Math.max(k.t, 5.5); }
+        for (let i = 0; i < 8; i++) { const a = rnd(6.283), sp = rnd(14, 34); P.spawn('dust', ev.x + rnd(-4, 4), 1.5, ev.z + rnd(-4, 4), Math.cos(a) * sp, rnd(3, 9), Math.sin(a) * sp, rnd(0.5, 0.9), 2, 5); }
+        for (let i = 0; i < 6; i++) { const a = rnd(6.283), sp = rnd(15, 50); P.spawn('debris', ev.x, 4, ev.z, Math.cos(a) * sp, rnd(30, 70), Math.sin(a) * sp, rnd(0.4, 0.8), 0.9, 0.9); }
+        for (let i = 0; i < 5; i++) { const a = rnd(6.283), sp = rnd(30, 70); P.spawn('spark', ev.x, 4, ev.z, Math.cos(a) * sp, rnd(20, 50), Math.sin(a) * sp, rnd(0.2, 0.4), 0.7, 0.4); }
+        this.addShake(1.2);
+        break;
+      }
+      case 'lost': {                                    // karargâh düştü: zincirleme patlamalarla çöker
+        this.hqDead = 0; this.hqBlast = 0; this.hqFlash = 0.5;
+        this.fxExplosion(HQ.x, 16, HQ.z, 26, true, false);
+        this.ring(HQ.x, HQ.z, 10, 120, 0.7, 1, 0.85, 0.5);
+        this.addShake(7);
         break;
       }
       case 'leak': {
@@ -661,8 +678,36 @@ export class View {
 
     // karargâh
     if (this.hqFlash > 0) this.hqFlash -= fxDt;
-    this.hqB.clear(); this.hqB.add(HQ.x, 0, HQ.z, 0, this.hqFlash > 0 ? 0.55 : 0, 1, idOf(240)); this.hqB.commit();
-    this.radarB.clear(); this.radarB.add(HQ.x - 4, this.hqB.model.mount * LAYER_H, HQ.z - 4, this.time * 1.3, 0, 1, idOf(241)); this.radarB.commit();
+    let hqSink = 0, hqShade = 1;
+    if (this.hqDead >= 0) {
+      const t0 = this.hqDead, t1 = (this.hqDead += Math.min(dt, 0.1)),      // gerçek süre: oyun hızı ne olursa olsun aynı tempoda çöker
+      hx = (HQ.c1 - HQ.c0 + 1) * T * 0.42, hz = (HQ.r1 - HQ.r0 + 1) * T * 0.42;
+      // zincirleme patlamalar: binanın üstünde art arda, sonuncusu en büyüğü
+      const BLASTS = [0.22, 0.42, 0.6, 0.85, 1.05, 1.3, 1.65];
+      while (this.hqBlast < BLASTS.length && t1 >= BLASTS[this.hqBlast]) {
+        const last = this.hqBlast === BLASTS.length - 1, k = this.hqBlast++;
+        const x = HQ.x + (last ? 0 : rnd(-hx, hx)), z = HQ.z + (last ? 0 : rnd(-hz, hz));
+        this.fxExplosion(x, last ? 10 : rnd(6, 24), z, last ? 34 : rnd(13, 20), last || k % 2 === 0, false);
+        for (let i = 0; i < (last ? 26 : 8); i++) { const a = rnd(6.283), sp = rnd(30, last ? 150 : 100); P.spawn('debris', x, 10, z, Math.cos(a) * sp, rnd(70, last ? 220 : 160), Math.sin(a) * sp, rnd(0.8, 1.5), 1.5, 1.2); }
+        if (last) { this.ring(HQ.x, HQ.z, 14, 170, 0.9, 1, 0.8, 0.45); this.light(HQ.x, 40, HQ.z, 320, 1.0, 0.7, 0.35, 0.9); this.addShake(7); this.hqFlash = 0.25; }
+        this.hqEvent = last ? 2 : 1;
+      }
+      // çöküş: bina kararır ve yere gömülür; yıkıntı uzun süre yanar ve tüter
+      const u = Math.max(0, Math.min(1, (t1 - 0.5) / 1.5));
+      hqSink = u * u * (3 - 2 * u) * 0.72; hqShade = 1 - 0.62 * Math.min(1, t1 / 1.2);
+      this._hqSmokeT = (this._hqSmokeT || 0) - fxDt;
+      if (this._hqSmokeT <= 0) {
+        this._hqSmokeT = 0.09;
+        for (let i = 0; i < 3; i++) P.spawn('smoke', HQ.x + rnd(-hx, hx), rnd(6, 16), HQ.z + rnd(-hz, hz), rnd(-4, 8), rnd(14, 30), rnd(-4, 4), rnd(1.4, 2.6), 2.4, 7);
+        if (Math.random() < 0.9) P.spawn('fire', HQ.x + rnd(-hx, hx), rnd(3, 12), HQ.z + rnd(-hz, hz), 0, rnd(10, 22), 0, rnd(0.4, 0.7), 2.8, 0.8);
+        if (t1 < 2.2 && Math.random() < 0.6) { const a = rnd(6.283), sp = rnd(30, 90); P.spawn('spark', HQ.x + rnd(-hx, hx), 12, HQ.z + rnd(-hz, hz), Math.cos(a) * sp, rnd(40, 110), Math.sin(a) * sp, rnd(0.3, 0.6), 0.8, 0.5); }
+      }
+      if (t0 < 0.5 && t1 >= 0.5) for (let i = 0; i < 5; i++) this.rubble.push({ x: HQ.x + rnd(-hx, hx) * 0.9, z: HQ.z + rnd(-hz, hz) * 0.9, t: -40, h: rnd(6.283), id: idOf(Math.floor(rnd(250))), hq: true });
+      this.light(HQ.x, 26, HQ.z, 130, 1.0, 0.5, 0.2, 0.12);       // yangının titrek ışığı
+    }
+    const hqH = this.hqB.model.h * LAYER_H;
+    this.hqB.clear(); this.hqB.add(HQ.x, -hqSink * hqH, HQ.z, 0, this.hqFlash > 0 ? 0.55 : 0, hqShade, idOf(240)); this.hqB.commit();
+    this.radarB.clear(); if (this.hqDead < 0.22) this.radarB.add(HQ.x - 4, this.hqB.model.mount * LAYER_H, HQ.z - 4, this.time * 1.3, 0, 1, idOf(241)); this.radarB.commit();
     // yeni hat açıldıysa yolu boyanır, barikatı kalkar
     if (sim.lanes !== this._lanes) {
       for (let li = Math.max(1, this._lanes); li < sim.lanes; li++) {
@@ -686,6 +731,7 @@ export class View {
     // kuleler
     // karargâhın çatı makinelileri
     for (const t of sim.hqGuns) {
+      if (this.hqDead >= 0.3) break;          // çatı silahları binayla birlikte gider
       const rc = t.recoil * 0.8;
       b.mg_turret1.add(t.x - Math.cos(t.angle) * rc, HQ_GUNS.y, t.z - Math.sin(t.angle) * rc, t.angle, Math.max(this.hqFlash > 0 ? 0.55 : 0, t.flashT > 0 ? 0.45 : 0), 1, idOf(242 + (t.id & 1)), 1.05);
     }
@@ -727,7 +773,7 @@ export class View {
     for (const k of this.rubble) {
       k.t += fxDt;
       const sink = k.t > 16 ? (k.t - 16) / 3 : 0;
-      if (sink >= 1 || sim.cell(Math.floor(k.x / T), Math.floor(k.z / T)) === CELL_TOWER) continue;
+      if (sink >= 1 || (!k.hq && sim.cell(Math.floor(k.x / T), Math.floor(k.z / T)) === CELL_TOWER)) continue;
       b.rubble.add(k.x, -sink * 8, k.z, k.h, 0, 0.75, k.id);
       if (puff && k.t < 9 && Math.random() < 0.5) P.spawn('smoke', k.x + rnd(-5, 5), 5, k.z + rnd(-5, 5), rnd(-3, 5), rnd(10, 20), rnd(-3, 3), rnd(1.0, 1.8), 1.6, 4.2);
       this.rubble[w++] = k;
@@ -799,6 +845,12 @@ export class View {
     for (const k of this.wrecks) {
       k.t += fxDt;
       const m = ENEMY_MODELS[k.type], ws = ENEMY_SCALE[k.type] || 1.2, hgt = b[m.body].model.h * LAYER_H * ws;
+      // vurulan araç savrulup yol kenarına kayar (simülasyondaki enkazla aynı hızda), kayarken yan döner
+      const sx = k.tx - k.x, sz = k.tz - k.z, sl = Math.hypot(sx, sz);
+      if (sl > 0.01) {
+        const st = Math.min(sl, 16 * fxDt); k.x += sx / sl * st; k.z += sz / sl * st; k.heading += k.skid * st / 12;
+        if (puff) P.spawn('dust', k.x + rnd(-4, 4), 1.5, k.z + rnd(-4, 4), rnd(-8, 8), rnd(3, 8), rnd(-8, 8), rnd(0.4, 0.7), 2, 4.5);
+      }
       if (k.y > 0) {
         k.vy += 120 * fxDt; k.y -= k.vy * fxDt; k.heading += k.spin * fxDt;
         if (puff) P.spawn('smoke', k.x, k.y + 8, k.z, rnd(-5, 5), rnd(8, 16), rnd(-5, 5), 0.9, 2, 4.5);
@@ -807,7 +859,7 @@ export class View {
         P.spawn('smoke', k.x + rnd(-4, 4), hgt * 0.7, k.z + rnd(-4, 4), rnd(-3, 5), rnd(10, 20), rnd(-3, 3), rnd(1.0, 1.8), 1.6, 4.2);
         if (k.t < 2 && Math.random() < 0.5) P.spawn('fire', k.x + rnd(-3, 3), hgt * 0.6, k.z + rnd(-3, 3), 0, rnd(8, 16), 0, 0.4, 2.2, 0.6);
       }
-      const sink = k.t > 5.5 ? (k.t - 5.5) / 2 : 0;
+      const sink = k.t > 5.5 ? (k.t - 5.5) / (k.flat ? 0.35 : 2) : 0;        // ezilen enkaz bir anda yassılır
       if (sink >= 1) continue;
       const y = k.y - sink * (hgt + 2);
       b[m.body].add(k.x, y, k.z, k.heading, 0, 0.36, k.id, ws);

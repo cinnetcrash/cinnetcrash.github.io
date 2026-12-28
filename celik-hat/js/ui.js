@@ -1,7 +1,10 @@
-// Arayüz: DOM tabanlı piksel-stil HUD. Simgeler, oyundaki modellerin aynı dilimlerinden klasik 2B
-// sprite-stack yöntemiyle (dilimleri birer piksel yukarı kaydırarak) çizilir.
+// Arayüz: DOM tabanlı piksel-stil HUD. Simgeler, oyundaki modellerin aynı dilimlerinden, dilimleri birer
+// piksel yukarı kaydırarak çizilir. Metinler iki dillidir: t('Türkçe', 'English').
 import { TOWERS, TOWER_ORDER, ENEMIES, LANE_WAVES, LANE_NAMES, TARGET_MODE_NAMES, DIFFICULTIES, AIR_OPTS, AIR_KEY } from './config.js';
 import { ENEMY_MODELS } from './models.js';
+import { t, low, lang, LANGS } from './i18n.js';
+
+const sec = () => t(' sn', ' s');
 
 function el(tag, cls, text, parent) {
   const e = document.createElement(tag);
@@ -47,20 +50,23 @@ export function stackIcon(atlas, parts, angle = -0.55) {
 // Kule türüne göre gösterilecek üç özellik satırı; n verilirse "şimdiki → sonraki seviye" biçiminde.
 function statRows(def, s, n) {
   const ar = (f) => { const a = f(s), b = n ? f(n) : a; return a === b ? String(a) : `${a} → ${b}`; };
-  const range = ['Menzil', ar((x) => x.range)];
+  const range = [t('Menzil', 'Range'), ar((x) => x.range)], dmg = t('Hasar', 'Damage');
   switch (def.kind) {
-    case 'flame': return [['Hasar', ar((x) => x.dmg)], range, ['Yanma/sn', ar((x) => x.burn)]];
-    case 'beam': return [['Hasar/sn', ar((x) => `${x.dmg}–${x.dmg * 3}`)], range, ['Isınma', ar((x) => x.ramp + ' sn')]];
-    case 'emp': return [['Yavaşlatma', ar((x) => '%' + Math.round((1 - x.slow) * 100))], range, ['Etki', ar((x) => x.dur + ' sn')]];
-    case 'salvo': return [['Hasar', ar((x) => `${x.burst}×${x.dmg}`)], range, ['Salvo', ar((x) => (1 / x.rate).toFixed(1) + ' sn')]];
-    default: return [['Hasar', ar((x) => x.dmg)], range, ['Atış/sn', ar((x) => x.rate)]];
+    case 'flame': return [[dmg, ar((x) => x.dmg)], range, [t('Yanma/sn', 'Burn/s'), ar((x) => x.burn)]];
+    case 'beam': return [[t('Hasar/sn', 'Damage/s'), ar((x) => `${x.dmg}–${x.dmg * 3}`)], range, [t('Isınma', 'Warm-up'), ar((x) => x.ramp + sec())]];
+    case 'emp': return [[t('Yavaşlatma', 'Slow'), ar((x) => { const p = Math.round((1 - x.slow) * 100); return t('%' + p, p + '%'); })], range, [t('Etki', 'Duration'), ar((x) => x.dur + sec())]];
+    case 'salvo': return [[dmg, ar((x) => `${x.burst}×${x.dmg}`)], range, ['Salvo', ar((x) => (1 / x.rate).toFixed(1) + sec())]];
+    default: return [[dmg, ar((x) => x.dmg)], range, [t('Atış/sn', 'Shots/s'), ar((x) => x.rate)]];
   }
 }
 
-const CONTROLS = [
-  ['1 – 9 · Z C V', 'Kule seç'], [AIR_KEY + ' · Shift + 1…5', 'Hava desteği'], ['Boşluk', 'Dalgayı başlat'], ['U / G / X / T', 'Yükselt / Onar / Sat / Hedef'], ['Shift + G', 'Hepsini onar'],
-  ['Q · E', 'Kamerayı döndür'], ['WASD · sürükle', 'Kaydır'], ['Tekerlek', 'Yakınlaş'], ['F · P · M', 'Hız / Duraklat / Ses'], ['B · N', 'Müzik aç-kapa / Sonraki parça'],
+const controls = () => [
+  ['1 – 9 · Z C V', t('Kule seç', 'Select tower')], [AIR_KEY + ' · Shift + 1…5', t('Hava desteği', 'Air support')], [t('Boşluk', 'Space'), t('Dalgayı başlat', 'Start wave')],
+  ['U / G / X / T', t('Yükselt / Onar / Sat / Hedef', 'Upgrade / Repair / Sell / Target')], ['Shift + G', t('Hepsini onar', 'Repair all')],
+  ['Q · E', t('Kamerayı döndür', 'Rotate camera')], [t('WASD · sürükle', 'WASD · drag'), t('Kaydır', 'Pan')], [t('Tekerlek', 'Wheel'), t('Yakınlaş', 'Zoom')],
+  ['F · P · M', t('Hız / Duraklat / Ses', 'Speed / Pause / Sound')], ['B · N', t('Müzik aç-kapa / Sonraki parça', 'Music on-off / Next track')],
 ];
+const unlockAt = (n) => t(`${n}. dalgada açılır`, `unlocks at wave ${n}`);
 
 export class UI {
   constructor(root, atlas, h) {
@@ -75,26 +81,42 @@ export class UI {
     }
     this._hud(); this._title(); this._pause(); this._end();
   }
+  _labels() { this.L = { wave: t('DALGA ', 'WAVE '), w: t('D ', 'W '), sec: sec(), ready: t('HAZIR', 'READY'), level: t('Seviye', 'Level') }; }
+  // dil değişince bütün arayüz baştan kurulur
+  rebuild() {
+    for (const e of [this.hud, this.title, this.pauseEl, this.endEl]) e.remove();
+    this.c = new Map(); this.k = new WeakMap(); this.nextKey = -1; this.panelKey = '';
+    this._hud(); this._title(); this._pause(); this._end();
+  }
+  _langs(parent) {
+    const g = el('div', 'langs', null, parent);
+    for (const [id, code, name] of LANGS) {
+      const b = el('button', 'btn lang' + (id === lang() ? ' on' : ''), code, g);
+      b.title = name; b.setAttribute('aria-label', name);
+      b.addEventListener('click', () => this.h.lang(id));
+    }
+  }
 
   set(e, text) { if (this.c.get(e) !== text) { this.c.set(e, text); e.textContent = text; } }
   cls(e, name, on) { let m = this.k.get(e); if (!m) this.k.set(e, m = {}); if (m[name] !== on) { m[name] = on; e.classList.toggle(name, on); } }
 
   // ------------------------------------------------------------ HUD
   _hud() {
+    this._labels();
     const hud = this.hud = el('div', 'hud', null, this.root); hud.hidden = true;
     const top = this.top = el('div', 'top', null, hud);
     const stat = (label, cls) => { const s = el('div', 'stat box ' + cls, null, top); el('span', 'lbl', label, s); return el('b', '', '0', s); };
-    this.sWave = stat('DALGA', 'wave'); this.sMoney = stat('BÜTÇE', 'money'); this.sLives = stat('KARARGÂH', 'lives');
+    this.sWave = stat(t('DALGA', 'WAVE'), 'wave'); this.sMoney = stat(t('BÜTÇE', 'FUNDS'), 'money'); this.sLives = stat(t('KARARGÂH', 'HQ'), 'lives');
     const nx = this.next = el('div', 'next box', null, top);
-    this.nextLbl = el('span', 'lbl', 'SIRADAKİ', nx); this.nextList = el('div', 'nextlist', null, nx);
+    this.nextLbl = el('span', 'lbl', t('SIRADAKİ', 'NEXT'), nx); this.nextList = el('div', 'nextlist', null, nx);
     const ctl = this.ctl = el('div', 'ctl', null, top);
     const cb = (text, title, fn) => { const b = el('button', 'btn sq', text, ctl); b.title = title; b.addEventListener('click', fn); return b; };
-    this.bSpeed = cb('1×', 'Oyun hızı [F]', () => this.h.speed());
-    this.bPause = cb('II', 'Duraklat [P]', () => this.h.pause());
-    this.bMute = cb('♪', 'Ses [M]', () => this.h.mute());
-    this.bMusic = cb('♫', 'Müzik aç / kapa [B] · sonraki parça [N]', () => this.h.music());
+    this.bSpeed = cb('1×', t('Oyun hızı [F]', 'Game speed [F]'), () => this.h.speed());
+    this.bPause = cb('II', t('Duraklat [P]', 'Pause [P]'), () => this.h.pause());
+    this.bMute = cb('♪', t('Ses [M]', 'Sound [M]'), () => this.h.mute());
+    this.bMusic = cb('♫', t('Müzik aç / kapa [B] · sonraki parça [N]', 'Music on / off [B] · next track [N]'), () => this.h.music());
     this.bMusic.addEventListener('contextmenu', (e) => { e.preventDefault(); this.h.nextTrack(); });
-    this.bHd = cb('HD', 'Görüntü kalitesi: yüksek / klasik [K]', () => this.h.quality());
+    this.bHd = cb('HD', t('Görüntü kalitesi: yüksek / klasik [K]', 'Graphics quality: high / classic [K]'), () => this.h.quality());
 
     this.bannerEl = el('div', 'banner', null, hud);
     this.bannerT = el('div', 'bt', '', this.bannerEl); this.bannerS = el('div', 'bs', '', this.bannerEl);
@@ -105,14 +127,14 @@ export class UI {
     const bot = this.bottom = el('div', 'bottom', null, hud);
     const bar = el('div', 'bar', null, bot);
     this.tBtn = {}; this.tCost = {};
-    for (const t of TOWER_ORDER) {
-      const def = TOWERS[t], b = el('button', 'btn tower', null, bar);
-      el('span', 'key', def.key.toUpperCase(), b); b.appendChild(this.towerIcon[t]());
-      el('span', 'nm', def.short, b); this.tCost[t] = el('span', 'cost', String(def.levels[0].cost), b);
-      b.addEventListener('click', () => this.h.tower(t));
+    for (const tk of TOWER_ORDER) {
+      const def = TOWERS[tk], b = el('button', 'btn tower', null, bar);
+      el('span', 'key', def.key.toUpperCase(), b); b.appendChild(this.towerIcon[tk]());
+      el('span', 'nm', def.short, b); this.tCost[tk] = el('span', 'cost', String(def.levels[0].cost), b);
+      b.addEventListener('click', () => this.h.tower(tk));
       const st = def.levels[0];
-      this._tip(b, def.name, def.desc, statRows(def, st, null).map(([k, v]) => `${k} ${v}`).join(' · '), `${def.ground ? 'Yer ✓' : 'Yer ✗'}  ${def.air ? 'Hava ✓' : 'Hava ✗'}  ·  Sağlamlık ${st.hp}` + (def.unlock ? `  ·  ${def.unlock + 1}. dalgada açılır` : ''));
-      this.tBtn[t] = b;
+      this._tip(b, def.name, def.desc, statRows(def, st, null).map(([k, v]) => `${k} ${v}`).join(' · '), `${t('Yer', 'Ground')} ${def.ground ? '✓' : '✗'}  ${t('Hava', 'Air')} ${def.air ? '✓' : '✗'}  ·  ${t('Sağlamlık', 'Durability')} ${st.hp}` + (def.unlock ? `  ·  ${unlockAt(def.unlock + 1)}` : ''));
+      this.tBtn[tk] = b;
     }
     // seçili kule paneli
     const p = this.panel = el('div', 'panel box', null, bot); p.hidden = true;
@@ -134,10 +156,10 @@ export class UI {
     AIR_OPTS.forEach((o, i) => {
       const ab = el('button', 'btn airbtn', null, airs);
       el('span', 'key', i ? 'Sh' + (i + 1) : AIR_KEY, ab); el('span', 'nm', o.short, ab);
-      this.airSt[i] = el('span', 'cost', 'HAZIR', ab); this.airFill[i] = el('span', 'cd', null, ab);
+      this.airSt[i] = el('span', 'cost', t('HAZIR', 'READY'), ab); this.airFill[i] = el('span', 'cd', null, ab);
       ab.addEventListener('click', () => this.h.air(i));
-      const stat = o.kind === 'supply' ? `Etki alanı ${o.radius}` : o.kind === 'strafe' ? `Şerit ${o.len} · yer ve hava` : `${o.bombs} bomba · hasar ${o.dmg}`;
-      this._tip(ab, o.name, o.desc, `${stat} · ${o.cooldown} sn'de bir`, `Ücretsiz · hasar dalgayla artar · bekleme 20., 40., 60. dalgadan sonra yarıya iner` + (o.unlock ? `  ·  ${o.unlock + 1}. dalgada açılır` : '') + `  ·  kısayol ${i ? 'Shift+' + (i + 1) : AIR_KEY + ' ya da Shift+1'}`);
+      const stat = o.kind === 'supply' ? t(`Etki alanı ${o.radius}`, `Radius ${o.radius}`) : o.kind === 'strafe' ? t(`Şerit ${o.len} · yer ve hava`, `Strip ${o.len} · ground and air`) : t(`${o.bombs} bomba · hasar ${o.dmg}`, `${o.bombs} ${o.bombs === 1 ? 'bomb' : 'bombs'} · damage ${o.dmg}`);
+      this._tip(ab, o.name, o.desc, `${stat} · ` + t(`${o.cooldown} sn'de bir`, `every ${o.cooldown} s`), t('Ücretsiz · hasar dalgayla artar · bekleme 20., 40., 60. dalgadan sonra yarıya iner', 'Free · damage grows with the wave · cooldown halves after waves 20, 40 and 60') + (o.unlock ? `  ·  ${unlockAt(o.unlock + 1)}` : '') + `  ·  ${t('kısayol', 'shortcut')} ${i ? 'Shift+' + (i + 1) : AIR_KEY + t(' ya da ', ' or ') + 'Shift+1'}`);
       this.airBtn[i] = ab;
     });
     this.bAir = this.airBtn[0];
@@ -165,15 +187,17 @@ export class UI {
 
   _controls(parent) {
     const g = el('div', 'keys', null, parent);
-    for (const [k, v] of CONTROLS) { el('b', '', k, g); el('span', '', v, g); }
+    for (const [k, v] of controls()) { el('b', '', k, g); el('span', '', v, g); }
   }
 
   _title() {
     const o = this.title = el('div', 'overlay title', null, this.root);
     const card = el('div', 'card', null, o);
-    el('div', 'kicker', 'SPRITE-STACK KULE SAVUNMA', card);
+    this._langs(card);
+    el('div', 'kicker', t('KULE SAVUNMA', 'TOWER DEFENSE'), card);
     el('h1', '', 'ÇELİK HAT', card);
-    el('p', 'lead', 'Zırhlı konvoy kıvrımlı yoldan karargâha geliyor ve mevzilerine ateş açıyor. Karargâh ortada; hattı kur, hasarı onar. Dalgaların sonu yok: dayanabildiğin kadar dayan. Her 20 dalgada yeni bir hat ve yeni bir ağır silah açılır.', card);
+    el('p', 'lead', t('Zırhlı konvoy kıvrımlı yoldan karargâha geliyor ve mevzilerine ateş açıyor. Karargâh ortada; hattı kur, hasarı onar. Dalgaların sonu yok: dayanabildiğin kadar dayan. Her 20 dalgada yeni bir hat ve yeni bir ağır silah açılır.',
+      'An armored convoy is rolling down the winding road toward your headquarters, firing on your positions. The HQ sits in the middle: build the line, repair the damage. The waves never end: hold out as long as you can. Every 20 waves a new lane and a new heavy weapon open up.'), card);
     const dr = el('div', 'diffs', null, card);
     this.diffBtns = {};
     for (const d of DIFFICULTIES) {
@@ -181,45 +205,46 @@ export class UI {
       b.addEventListener('click', () => this.h.diff(d.id));
     }
     this.bestEl = el('div', 'best', '', card);
-    const go = el('button', 'btn go', 'HAREKÂTI BAŞLAT', card);
+    const go = el('button', 'btn go', t('HAREKÂTI BAŞLAT', 'START OPERATION'), card);
     go.addEventListener('click', () => this.h.start());
     this._controls(card);
   }
   _pause() {
-    const o = this.pauseEl = el('div', 'overlay', null, this.root); o.hidden = true;
+    const o = this.pauseEl = el('div', 'overlay pause', null, this.root); o.hidden = true;
     const card = el('div', 'card', null, o);
-    el('h2', '', 'DURAKLATILDI', card);
+    this._langs(card);
+    el('h2', '', t('DURAKLATILDI', 'PAUSED'), card);
     this._controls(card);
     const r = el('div', 'rowbtns', null, card);
-    el('button', 'btn go', 'DEVAM', r).addEventListener('click', () => this.h.pause());
-    el('button', 'btn', 'ANA MENÜ', r).addEventListener('click', () => this.h.menu());
+    el('button', 'btn go', t('DEVAM', 'RESUME'), r).addEventListener('click', () => this.h.pause());
+    el('button', 'btn', t('ANA MENÜ', 'MAIN MENU'), r).addEventListener('click', () => this.h.menu());
   }
   _end() {
-    const o = this.endEl = el('div', 'overlay', null, this.root); o.hidden = true;
+    const o = this.endEl = el('div', 'overlay end', null, this.root); o.hidden = true;
     const card = el('div', 'card', null, o);
     this.endT = el('h2', '', '', card); this.endS = el('p', 'lead', '', card);
     this.endStats = el('div', 'keys stats', null, card);
     const r = el('div', 'rowbtns', null, card);
-    el('button', 'btn go', 'TEKRAR OYNA', r).addEventListener('click', () => this.h.start());
-    el('button', 'btn', 'ANA MENÜ', r).addEventListener('click', () => this.h.menu());
+    el('button', 'btn go', t('TEKRAR OYNA', 'PLAY AGAIN'), r).addEventListener('click', () => this.h.start());
+    el('button', 'btn', t('ANA MENÜ', 'MAIN MENU'), r).addEventListener('click', () => this.h.menu());
   }
 
   showTitle(diff, best) {
     this.title.hidden = false; this.hud.hidden = true; this.pauseEl.hidden = true; this.endEl.hidden = true;
     for (const d of DIFFICULTIES) this.diffBtns[d.id].classList.toggle('on', d.id === diff);
     const b = best && best[diff];
-    this.bestEl.textContent = b ? `En iyi sonuç: ${b}. dalga` : '';
+    this.bestEl.textContent = b ? t(`En iyi sonuç: ${b}. dalga`, `Best: wave ${b}`) : '';
   }
   showGame() { this.title.hidden = true; this.endEl.hidden = true; this.pauseEl.hidden = true; this.hud.hidden = false; this.nextKey = -1; this.panelKey = ''; this.floats.textContent = ''; }
   showPause(on) { this.pauseEl.hidden = !on; }
   showEnd(won, sim, diffName) {
     this.endEl.hidden = false;
     const held = Math.max(0, sim.wave - 1), rec = won;       // won: yeni rekor mu
-    this.endT.textContent = 'KARARGÂH DÜŞTÜ';
+    this.endT.textContent = t('KARARGÂH DÜŞTÜ', 'HEADQUARTERS FELL');
     this.endT.className = 'lose';
-    this.endS.textContent = `${held} dalga püskürtüldü; konvoy ${sim.wave}. dalgada hattı yardı.` + (rec ? ' Yeni rekor!' : '');
+    this.endS.textContent = t(`${held} dalga püskürtüldü; konvoy ${sim.wave}. dalgada hattı yardı.`, `${held} ${held === 1 ? 'wave' : 'waves'} repelled; the convoy broke through on wave ${sim.wave}.`) + (rec ? t(' Yeni rekor!', ' New record!') : '');
     this.endStats.textContent = '';
-    const rows = [['Zorluk', diffName], ['Ulaşılan dalga', sim.wave], ['Açık hat', sim.lanes], ['İmha edilen', sim.stats.kills], ['Kurulan mevzi', sim.stats.built], ['Kaybedilen mevzi', sim.stats.lost], ['Kazanılan bütçe', sim.stats.earned], ['Hava saldırısı', sim.stats.strikes], ['Karargâh', `${sim.lives} / 20`]];
+    const rows = [[t('Zorluk', 'Difficulty'), diffName], [t('Ulaşılan dalga', 'Wave reached'), sim.wave], [t('Açık hat', 'Open lanes'), sim.lanes], [t('İmha edilen', 'Destroyed'), sim.stats.kills], [t('Kurulan mevzi', 'Towers built'), sim.stats.built], [t('Kaybedilen mevzi', 'Towers lost'), sim.stats.lost], [t('Kazanılan bütçe', 'Funds earned'), sim.stats.earned], [t('Hava desteği', 'Air support calls'), sim.stats.strikes], [t('Karargâh', 'HQ'), `${sim.lives} / 20`]];
     for (const [k, v] of rows) { el('span', '', k, this.endStats); el('b', '', String(v), this.endStats); }
   }
 
@@ -268,7 +293,7 @@ export class UI {
     const nw = sim.wave + 1;
     if (nw !== this.nextKey) {
       this.nextKey = nw; this.nextList.textContent = '';
-      { const li = LANE_WAVES.indexOf(nw - 1); if (li > 0) el('span', 'nx', (li + 1) + ' HAT', this.nextList).title = 'Bu dalgadan itibaren düşman ' + LANE_NAMES[li].toLocaleLowerCase('tr') + 'ndan da gelir'; }
+      { const li = LANE_WAVES.indexOf(nw - 1); if (li > 0) el('span', 'nx', (li + 1) + t(' HAT', ' LANES'), this.nextList).title = t(`Bu dalgadan itibaren düşman ${low(LANE_NAMES[li])}ndan da gelir`, `From this wave on the enemy also comes along the ${low(LANE_NAMES[li])}`); }
       for (const { type, n } of sim.wavePreview(nw)) {
         const g = el('span', 'nx', null, this.nextList); g.title = ENEMIES[type].name;
         g.appendChild(this.enemyIcon[type]()); el('b', '', '×' + n, g);
@@ -279,14 +304,14 @@ export class UI {
       const b = this.tBtn[t];
       const locked = !sim.towerUnlocked(t);
       this.cls(b, 'locked', locked);
-      this.set(this.tCost[t], locked ? `DALGA ${TOWERS[t].unlock + 1}` : String(TOWERS[t].levels[0].cost));
+      this.set(this.tCost[t], locked ? this.L.wave + (TOWERS[t].unlock + 1) : String(TOWERS[t].levels[0].cost));
       this.cls(b, 'poor', !locked && sim.money < TOWERS[t].levels[0].cost);
       this.cls(b, 'on', !!st.mode && st.mode.build === t);
     }
     for (let i = 0; i < AIR_OPTS.length; i++) {
       const b = this.airBtn[i], locked = !sim.airUnlocked(i), cd = locked ? 0 : sim.airCds[i];
       this.cls(b, 'locked', locked); this.cls(b, 'poor', cd > 0); this.cls(b, 'on', !!st.mode && !!st.mode.aim && (st.mode.opt || 0) === i);
-      this.set(this.airSt[i], locked ? 'D ' + (AIR_OPTS[i].unlock + 1) : cd > 0 ? Math.ceil(cd) + ' sn' : 'HAZIR');
+      this.set(this.airSt[i], locked ? this.L.w + (AIR_OPTS[i].unlock + 1) : cd > 0 ? Math.ceil(cd) + this.L.sec : this.L.ready);
       const fill = Math.round((cd / (sim.airMax[i] || 1)) * 100);
       if (this.c.get(this.airFill[i]) !== fill) { this.c.set(this.airFill[i], fill); this.airFill[i].style.height = fill + '%'; }
     }
@@ -294,44 +319,44 @@ export class UI {
     // dalga düğmesi
     if (sim.phase === 'build') {
       this.cls(this.bWave, 'busy', false);
-      this.set(this.waveT, sim.wave === 0 ? 'İLK DALGAYI BAŞLAT' : `DALGA ${sim.wave + 1} BAŞLAT`);
-      this.set(this.waveS, sim.waveTimer > 0 ? `${Math.ceil(sim.waveTimer)} sn · erken başlat +${sim.earlyBonus()}` : '[Boşluk]');
+      this.set(this.waveT, sim.wave === 0 ? t('İLK DALGAYI BAŞLAT', 'START FIRST WAVE') : t(`DALGA ${sim.wave + 1} BAŞLAT`, `START WAVE ${sim.wave + 1}`));
+      this.set(this.waveS, sim.waveTimer > 0 ? Math.ceil(sim.waveTimer) + this.L.sec + t(' · erken başlat +', ' · start early +') + sim.earlyBonus() : t('[Boşluk]', '[Space]'));
     } else if (sim.phase === 'wave') {
       this.cls(this.bWave, 'busy', true);
-      this.set(this.waveT, `DALGA ${sim.wave} SÜRÜYOR`);
-      this.set(this.waveS, `${sim.enemies.length + sim.spawnQ.length} düşman kaldı`);
-    } else { this.cls(this.bWave, 'busy', true); this.set(this.waveT, 'HAT YARILDI'); this.set(this.waveS, ''); }
+      this.set(this.waveT, t(`DALGA ${sim.wave} SÜRÜYOR`, `WAVE ${sim.wave} IN PROGRESS`));
+      this.set(this.waveS, (sim.enemies.length + sim.spawnQ.length) + t(' düşman kaldı', ' enemies left'));
+    } else { this.cls(this.bWave, 'busy', true); this.set(this.waveT, t('HAT YARILDI', 'LINE BROKEN')); this.set(this.waveS, ''); }
 
     // ipucu satırı
-    const hint = st.mode ? (st.mode.build ? `${TOWERS[st.mode.build].name}: yeşil bir kareye tıkla · Esc / sağ tık: vazgeç` : `${AIR_OPTS[st.mode.opt || 0].name}: hedef noktayı tıkla · Esc / sağ tık: vazgeç`) : '';
+    const hint = st.mode ? (st.mode.build ? TOWERS[st.mode.build].name + t(': yeşil bir kareye tıkla · Esc / sağ tık: vazgeç', ': click a green tile · Esc / right click: cancel') : AIR_OPTS[st.mode.opt || 0].name + t(': hedef noktayı tıkla · Esc / sağ tık: vazgeç', ': click the target point · Esc / right click: cancel')) : '';
     if (this.c.get(this.hint) !== hint) { this.c.set(this.hint, hint); this.hint.textContent = hint; this.hint.hidden = !hint; }
 
     // seçili kule
-    const t = st.selected;
-    if (!t) { if (!this.panel.hidden) { this.panel.hidden = true; this.panelKey = ''; } return; }
-    const key = t.id + ':' + t.level;
+    const tw = st.selected;
+    if (!tw) { if (!this.panel.hidden) { this.panel.hidden = true; this.panelKey = ''; } return; }
+    const key = tw.id + ':' + tw.level;
     if (key !== this.panelKey) {
       this.panelKey = key; this.panel.hidden = false;
       this.pIcon.textContent = '';
-      const ml = Math.min(2, t.level);
-      this.pIcon.appendChild(stackIcon(this.atlas, [{ name: `${t.type}_base${ml}` }, { name: `${t.type}_turret${ml}`, lift: this.atlas.models[`${t.type}_base${ml}`].mount }]));
-      this.pName.textContent = t.def.name;
-      this.pLv.textContent = `Seviye ${t.level + 1} ` + '■'.repeat(Math.min(3, t.level + 1)) + '□'.repeat(Math.max(0, 2 - t.level)) + '★'.repeat(Math.max(0, t.level - 2));
+      const ml = Math.min(2, tw.level);
+      this.pIcon.appendChild(stackIcon(this.atlas, [{ name: `${tw.type}_base${ml}` }, { name: `${tw.type}_turret${ml}`, lift: this.atlas.models[`${tw.type}_base${ml}`].mount }]));
+      this.pName.textContent = tw.def.name;
+      this.pLv.textContent = `${this.L.level} ${tw.level + 1} ` + '■'.repeat(Math.min(3, tw.level + 1)) + '□'.repeat(Math.max(0, 2 - tw.level)) + '★'.repeat(Math.max(0, tw.level - 2));
     }
-    const s = t.def.levels[t.level], n = t.def.levels[t.level + 1] || null;
-    const rows = statRows(t.def, s, n);
-    rows.push(t.def.kind === 'emp' ? ['Darbe', `${(1 / s.rate).toFixed(1)} sn'de bir`] : ['İmha', String(t.kills)]);
-    rows.push(['Sağlamlık', `${Math.ceil(t.hp)} / ${t.maxHp}`]);
+    const s = tw.def.levels[tw.level], n = tw.def.levels[tw.level + 1] || null;
+    const rows = statRows(tw.def, s, n);
+    rows.push(tw.def.kind === 'emp' ? [t('Darbe', 'Pulse'), t(`${(1 / s.rate).toFixed(1)} sn'de bir`, `every ${(1 / s.rate).toFixed(1)} s`)] : [t('İmha', 'Kills'), String(tw.kills)]);
+    rows.push([t('Sağlamlık', 'Durability'), `${Math.ceil(tw.hp)} / ${tw.maxHp}`]);
     rows.forEach(([k, v], i) => { this.set(this.pRows[i].lbl, k); this.set(this.pRows[i].val, v); });
-    this.cls(this.pRows[4].val, 'hurt', t.hp < t.maxHp * 0.5);
-    const uc = sim.upgradeCost(t);
-    const lk = sim.upgradeLock(t);
-    this.set(this.bUp, uc != null ? `YÜKSELT [U]  ${uc}` : lk ? `SEVİYE ${t.level + 2}: ${lk + 1}. DALGADA` : 'AZAMİ SEVİYE');
+    this.cls(this.pRows[4].val, 'hurt', tw.hp < tw.maxHp * 0.5);
+    const uc = sim.upgradeCost(tw);
+    const lk = sim.upgradeLock(tw);
+    this.set(this.bUp, uc != null ? t('YÜKSELT [U]  ', 'UPGRADE [U]  ') + uc : lk ? t(`SEVİYE ${tw.level + 2}: ${lk + 1}. DALGADA`, `LEVEL ${tw.level + 2}: AT WAVE ${lk + 1}`) : t('AZAMİ SEVİYE', 'MAX LEVEL'));
     this.cls(this.bUp, 'poor', uc == null || sim.money < uc);
-    const rc = sim.repairCost(t);
-    this.set(this.bRepair, rc ? `ONAR [G]  ${rc}` : 'SAĞLAM');
+    const rc = sim.repairCost(tw);
+    this.set(this.bRepair, rc ? t('ONAR [G]  ', 'REPAIR [G]  ') + rc : t('SAĞLAM', 'INTACT'));
     this.cls(this.bRepair, 'poor', !rc || sim.money < rc);
-    this.set(this.bSell, `SAT [X]  +${sim.sellValue(t)}`);
-    this.set(this.bTarget, `HEDEF [T]: ${TARGET_MODE_NAMES[t.mode]}`);
+    this.set(this.bSell, t('SAT [X]  +', 'SELL [X]  +') + sim.sellValue(tw));
+    this.set(this.bTarget, t('HEDEF [T]: ', 'TARGET [T]: ') + TARGET_MODE_NAMES[tw.mode]);
   }
 }

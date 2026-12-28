@@ -2,7 +2,7 @@
 import {
   T, COLS, ROWS, WORLD_W, WORLD_D, LANES, LANE_WAVES, LANE_BONUS, LANE_DELAY, LEAD, MARCH_SPEED, MARCH_FADE, MARCH_OUT, ROAD_CLEAR, RIVER, HQ, HQ_GUNS, PROPS, TOWERS, ENEMIES,
   START_MONEY, START_LIVES, SELL_REFUND, AUTO_WAVE_DELAY, EARLY_BONUS_PER_SEC, AIRSTRIKE, AIR_OPTS, AIR_DELAY, airCdMul, airDmgMul, REPAIR_RATE, BUILD_REGEN, QUIET_REGEN, QUIET_AFTER,
-  waveHpMul, waveAtkMul, waveBonus, waveDef, GIFTS, giftCash, ELITE_EVERY, MAX_LEVEL, BASE_LEVELS, TOWER_ORDER,
+  WRECK_LIFE, ROAD_HALF, SHOULDER, waveHpMul, waveAtkMul, waveBonus, waveDef, GIFTS, giftCash, ELITE_EVERY, MAX_LEVEL, BASE_LEVELS, TOWER_ORDER,
 } from './config.js';
 
 export function mulberry32(seed) {
@@ -109,6 +109,8 @@ export class Sim {
       cd: 0.3, target: null, recoil: 0, flashT: 0, mode: 'first', kills: 0, barrel: 0, popT: 0, hurt: 0, heat: 0, lock: null, firing: false, dead: false,
     }));
     this.projs = [];
+    this.wrecks = [];          // yolu kapatan araç enkazları
+    this._lanes = this.paths.map(() => []);
     this.strikes = [];
     this.events = [];
     this.time = 0;
@@ -262,7 +264,12 @@ export class Sim {
     }
     if (this.phase === 'wave') {
       this.waveT += dt;
-      while (this.spawnQ.length && this.spawnQ[0].at <= this.waveT) { const q = this.spawnQ.shift(); this.spawn(q.type, 0, undefined, q.lane); }
+      // sırası gelen birlik doğar; aracın doğacağı yer henüz boşalmadıysa (aynı anda gelen iki grup) bir an bekler
+      for (let i = 0; i < this.spawnQ.length && this.spawnQ[i].at <= this.waveT; i++) {
+        const q = this.spawnQ[i], B = ENEMIES[q.type].body;
+        if (B && this.enemies.some((e) => e.alive && e.lane === q.lane && e.def.body && e.dist < B.l + e.def.body.l + 2)) continue;
+        this.spawnQ.splice(i--, 1); this.spawn(q.type, 0, undefined, q.lane);
+      }
     }
 
     this.stepEnemies(dt);
@@ -310,10 +317,11 @@ export class Sim {
 
   spawn(type, dist = 0, hpMul = waveHpMul(Math.max(1, this.wave)), lane = 0) {
     const def = ENEMIES[type];
+    const off = (this.rng() - 0.5) * (type === 'infantry' ? 13 : type === 'boss' ? 4 : 6);
     const e = {
       id: this.nextId++, type, def, lane, alive: true, hp: Math.round(def.hp * hpMul), maxHp: Math.round(def.hp * hpMul),
       dist, prog: 0, x: 0, y: 0, z: 0, dx: 1, dz: 0, heading: 0, speed: def.speed * (0.94 + this.rng() * 0.12),
-      off: (this.rng() - 0.5) * (type === 'infantry' ? 13 : type === 'boss' ? 4 : 6), flash: 0, air: !!def.air, age: 0,
+      off, home: off, v: 0, own: 0, lv: 0, passT: 0, yieldS: 0, yieldT: 0, stuck: 0, ghost: 0, flash: 0, air: !!def.air, age: 0,
       sx: 0, sz: 0, ex: 0, ez: 0, bob: this.rng() * 6.28,
       cd: 0.6 + this.rng() * 1.2, aim: 0, tgt: null, slowT: 0, slowK: 1, jamT: 0, burnT: 0, burnDps: 0, burnBy: null,
     };
@@ -349,11 +357,96 @@ export class Sim {
       e.dx = hx; e.dz = hz;
       e.x = _p.x - hz * e.off; e.z = _p.z + hx * e.off;
       e.prog = 1 - (path.len - e.dist) / 1600;       // karargâha kalan yola göre: iki hat arasında karşılaştırılabilir
-      e.heading = Math.atan2(hz, hx);
+      e.heading = Math.atan2(hz, hx) + (e.lv ? Math.atan2(e.lv, Math.max(10, e.v)) * 0.8 : 0);     // şerit değiştirirken burun o yana döner
+    }
+  }
+
+  // Yoldaki araç trafiği. Araçlar üst üste binmez: arkadaki, önündekinin hızına iner (kol hâlinde ilerler);
+  // daha hızlıysa ve yol yetiyorsa yanından geçer, öndeki de öbür kenara çekilip yol verir. Vurulan aracın
+  // enkazı bir süre yolu kapatır: arkadan gelen yavaşlar ve yanından dolanır; paletli ağır araçlar (ve yanından
+  // geçecek yer bulamayanlar) üstünden geçip enkazı ezer. Piyade ve hava birlikleri bunun dışındadır.
+  baseSpeed(e) {
+    // görüş alanının gerisinde intikal hızı; harita kenarına MARCH_OUT birim kala kendi hızına iner
+    const k = Math.max(0, Math.min(1, (Math.max(-e.x, e.x - WORLD_W, -e.z, e.z - WORLD_D) - MARCH_OUT) / MARCH_FADE));
+    return (e.speed + (Math.max(e.speed, MARCH_SPEED) - e.speed) * k) * (e.slowT > 0 ? e.slowK : 1);
+  }
+  stepTraffic(dt) {
+    const EDGE = ROAD_HALF + SHOULDER;
+    let n = 0;
+    for (const k of this.wrecks) {
+      k.t += dt;
+      // vurulan araç savrulup yol kenarına kayar
+      const d = k.to - k.off, st = 16 * dt; k.off += Math.abs(d) <= st ? d : Math.sign(d) * st;
+      if (k.t < WRECK_LIFE && !k.gone) this.wrecks[n++] = k;
+    }
+    this.wrecks.length = n;
+    const L = this._lanes;
+    for (const a of L) a.length = 0;
+    for (const e of this.enemies) if (e.alive && e.def.body) L[e.lane].push(e);
+    for (let li = 0; li < L.length; li++) {
+      const a = L[li];
+      if (!a.length) continue;
+      a.sort((p, q) => q.dist - p.dist || p.id - q.id);       // en öndeki başta
+      for (let i = 0; i < a.length; i++) {
+        const e = a[i], B = e.def.body, own = this.baseSpeed(e), maxOff = EDGE - B.w;
+        e.own = own;
+        let v = own, side = 0;
+        if (e.passT > 0) e.passT -= dt;
+        if (e.yieldT > 0) e.yieldT -= dt;
+        if (e.ghost > 0) e.ghost -= dt;
+        else {
+          // öndeki araçlar: yan yana sığmayanın arkasında sıraya girilir; belirgin biçimde hızlıysa ve yol yetiyorsa sollanır
+          let pull = false, keep = false;
+          for (let j = i - 1; j >= 0; j--) {
+            const f = a[j], F = f.def.body, dd = f.dist - e.dist, reach = B.l + F.l;
+            if (dd > reach + 16) break;
+            const need = B.w + F.w + 0.5, can = e.speed > f.speed * 1.25 && maxOff + EDGE - F.w >= need;
+            if (Math.abs(e.off - f.off) < need) {
+              v = Math.min(v, Math.max(0, f.v + (dd - reach - 3) * 3));
+              if (can) pull = true;
+            }
+            if (can && (pull || e.passT > 0)) { f.yieldS = -1; f.yieldT = 0.5; keep = true; }       // öndeki öbür kenara çekilir
+          }
+          // yanındaki ve hemen arkasındaki araçlar
+          for (let j = i + 1; j < a.length; j++) {
+            const g = a[j], G = g.def.body, dd = e.dist - g.dist;
+            if (dd > B.l + G.l + 3) break;
+            if (e.passT > 0) { e.passT = 0.5; g.yieldS = -1; g.yieldT = 0.5; }           // geçilmekte olan araç hâlâ yanında: şeride dönülmez
+            else if (pull && dd < B.l + G.l + 1 && Math.abs(maxOff - g.off) < B.w + G.w) pull = false;    // sollama şeridi dolu: sırada beklenir
+          }
+          if (pull || (keep && e.passT > 0)) e.passT = 0.5;       // sollama hep aynı yandan yapılır: iki yandan sıkıştırılan araç yol veremez
+          // enkazlar
+          for (const k of this.wrecks) {
+            if (k.lane !== li) continue;
+            const dd = k.dist - e.dist, reach = B.l + k.l;
+            if (dd < -reach || dd > reach + 36) continue;
+            const ks = k.to >= 0 ? -1 : 1, fits = maxOff + Math.abs(k.to) >= B.w + k.w - 1;
+            if (B.crush || !fits || (side && side !== ks)) {
+              // üstünden: yavaşlar, ortasına varınca ezer (paletliler hep; ötekiler yanından sığmıyorsa)
+              if (dd < reach) v = Math.min(v, own * 0.55);
+              if (dd <= 2) { k.gone = true; this.emit({ t: 'crush', id: k.id, x: k.x, z: k.z }); }
+            } else {
+              // yanından: enkazın uzağındaki kenara çekilir, geçerken yavaşlar
+              side = ks;
+              if (dd < reach + 8) v = Math.min(v, own * 0.65);
+              if (Math.abs(e.off - k.off) < B.w + k.w - 1.5) v = Math.min(v, Math.max(own * 0.12, (dd - reach) * 3));
+            }
+          }
+          e.stuck = v < 1 ? e.stuck + dt : 0;
+          if (e.stuck > 3) { e.stuck = 0; e.ghost = 1.5; }        // kilitlenme olursa kısa süre engelleri yok sayar
+        }
+        e.v = v;
+        // yanal hedef: enkazdan kaçış > sollama > yol verme > kendi şeridi
+        const want = side ? side * maxOff : e.passT > 0 ? maxOff : e.yieldT > 0 ? e.yieldS * maxOff : e.home;
+        const step = (side ? 13 : 9) * Math.max(0.4, Math.min(1, v / 10)) * dt, d = want - e.off;      // enkazdan kaçarken direksiyon daha sert
+        const mv = Math.abs(d) <= step ? d : Math.sign(d) * step;
+        e.off += mv; e.lv = dt > 0 ? mv / dt : 0;
+      }
     }
   }
 
   stepEnemies(dt) {
+    this.stepTraffic(dt);
     for (const e of this.enemies) {
       if (!e.alive) continue;
       e.age += dt;
@@ -365,10 +458,7 @@ export class Sim {
         this.damage(e, e.burnDps * dt, e.burnBy, true, true);
         if (!e.alive) continue;
       }
-      // görüş alanının gerisinde intikal hızı; harita kenarına MARCH_OUT birim kala kendi hızına iner
-      const k = Math.max(0, Math.min(1, (Math.max(-e.x, e.x - WORLD_W, -e.z, e.z - WORLD_D) - MARCH_OUT) / MARCH_FADE));
-      const v = e.speed + (Math.max(e.speed, MARCH_SPEED) - e.speed) * k;
-      e.dist += v * (e.slowT > 0 ? e.slowK : 1) * dt;
+      e.dist += (e.def.body ? e.v : this.baseSpeed(e)) * dt;
       const end = e.air ? e.len - 16 : this.paths[e.lane].len;
       if (e.dist >= end) {
         e.alive = false;
@@ -394,7 +484,16 @@ export class Sim {
       e.alive = false;
       this.money += e.def.bounty; this.stats.earned += e.def.bounty; this.stats.kills++;
       if (tower) tower.kills++;
-      this.emit({ t: 'death', type: e.type, x: e.x, y: e.y, z: e.z, heading: e.heading, bounty: e.def.bounty, air: e.air });
+      let wid = 0, wx = e.x, wz = e.z;
+      if (e.def.body) {
+        wid = this.nextId++;
+        // enkaz, aracın bulunduğu yandaki yol kenarına savrulur; arkadan gelenlere öbür yan kalır
+        const sgn = e.off > 0.3 ? 1 : e.off < -0.3 ? -1 : (wid & 1 ? 1 : -1), to = sgn * (ROAD_HALF + SHOULDER - e.def.body.w);
+        wx = e.x - e.dz * (to - e.off); wz = e.z + e.dx * (to - e.off);
+        this.wrecks.push({ id: wid, lane: e.lane, dist: e.dist, off: e.off, to, l: e.def.body.l, w: e.def.body.w, x: wx, z: wz, t: 0, gone: false });
+        if (this.wrecks.length > 48) this.wrecks.shift();
+      }
+      this.emit({ t: 'death', type: e.type, x: e.x, y: e.y, z: e.z, heading: e.heading, bounty: e.def.bounty, air: e.air, wid, wx, wz });
       if (e.def.cargo) {
         for (let i = 0; i < e.def.cargo; i++) {
           const k = this.spawn('infantry', Math.max(0, e.dist - 3 + i * 3), e.maxHp / e.def.hp, e.lane);

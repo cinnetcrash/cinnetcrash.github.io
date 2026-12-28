@@ -208,8 +208,12 @@ export const AIR_KEY = '0';
 // Üst seviyeler: her kulenin ilk üç seviyesi baştan açıktır. Sonraki seviyeler ("elit") her ELITE_EVERY dalgada bir
 // açılır ve üçüncü seviyenin değerlerinden türetilir. unlock: bu dalga püskürtülünce açılır.
 export const BASE_LEVELS = 3, ELITE_EVERY = 10, MAX_LEVEL = 7;
+// Yükseltme bedelleri tablodaki değerlerin bu katıdır (kurma bedeli değişmez); elit seviyeler de buna göre ucuzlar.
+export const UPGRADE_COST_MUL = 0.8;
 for (const k of TOWER_ORDER) {
-  const L = TOWERS[k].levels, b = L[BASE_LEVELS - 1];
+  const L = TOWERS[k].levels;
+  for (let lv = 1; lv < BASE_LEVELS; lv++) L[lv].cost = Math.round(L[lv].cost * UPGRADE_COST_MUL / 5) * 5;
+  const b = L[BASE_LEVELS - 1];
   for (let lv = BASE_LEVELS; lv <= MAX_LEVEL; lv++) {
     const n = lv - BASE_LEVELS + 1, o = { ...b, unlock: n * ELITE_EVERY };
     o.cost = Math.round(b.cost * 0.9 * Math.pow(1.55, n) / 10) * 10;
@@ -239,15 +243,20 @@ export function giftCash(w) { return Math.round((40 + 8 * w) / 5) * 5; }
 
 // Düşmanlar. armor: her isabetten düşülen sabit değer (en az 1 hasar işler).
 // gun: kulelere açtığı ateş (kind: mg anında isabet, shell/rocket mermi; turret: namlu hedefe döner).
+// body: aracın çizildiği ölçüye göre yarı boyu (l) ve yarı eni (w). Araçlar üst üste binmez: arkadaki öndekinin
+// hızına iner, sığıyorsa yanından geçer. Yol dar olduğundan yan yana geçerken araçlar yolun kenarından SHOULDER
+// birim dışarı taşabilir. crush: paletli ağır araç, enkazın üstünden geçer.
+export const SHOULDER = 3.5;
+export const WRECK_LIFE = 6.5;       // vurulan aracın enkazı yolu bu kadar saniye kapatır
 export const ENEMIES = {
   infantry: { name: 'Piyade', hp: 20, speed: 17, armor: 0, bounty: 4, leak: 1, r: 3, barW: 7, barY: 12, soft: true },
-  jeep: { name: 'Cip', hp: 58, speed: 33, armor: 0, bounty: 8, leak: 1, r: 7, barW: 12, barY: 13, gun: { kind: 'mg', range: 50, dmg: 1.3, rate: 1, y: 10, len: 3 } },
-  truck: { name: 'Kamyon', hp: 150, speed: 19, armor: 1, bounty: 12, leak: 2, r: 9, barW: 16, barY: 17, cargo: 3 },
-  apc: { name: 'ZPT', hp: 270, speed: 16, armor: 3, bounty: 20, leak: 3, r: 9, barW: 16, barY: 15, gun: { kind: 'mg', range: 58, dmg: 2, rate: 1.2, y: 11, len: 8 } },
-  tank: { name: 'Tank', hp: 540, speed: 12, armor: 6, bounty: 34, leak: 5, r: 10, barW: 18, barY: 16, gun: { kind: 'shell', range: 76, dmg: 17, rate: 0.16, turret: true, y: 11, len: 14 } },
+  jeep: { name: 'Cip', body: { l: 9.8, w: 6.5 }, hp: 58, speed: 33, armor: 0, bounty: 8, leak: 1, r: 7, barW: 12, barY: 13, gun: { kind: 'mg', range: 50, dmg: 1.3, rate: 1, y: 10, len: 3 } },
+  truck: { name: 'Kamyon', body: { l: 13.8, w: 6.8 }, hp: 150, speed: 19, armor: 1, bounty: 12, leak: 2, r: 9, barW: 16, barY: 17, cargo: 3 },
+  apc: { name: 'ZPT', body: { l: 12.7, w: 7.4 }, hp: 270, speed: 16, armor: 3, bounty: 20, leak: 3, r: 9, barW: 16, barY: 15, gun: { kind: 'mg', range: 58, dmg: 2, rate: 1.2, y: 11, len: 8 } },
+  tank: { name: 'Tank', body: { l: 13.2, w: 8.0, crush: true }, hp: 540, speed: 12, armor: 6, bounty: 34, leak: 5, r: 10, barW: 18, barY: 16, gun: { kind: 'shell', range: 76, dmg: 17, rate: 0.16, turret: true, y: 11, len: 14 } },
   heli: { name: 'Helikopter', hp: 170, speed: 25, armor: 1, bounty: 28, leak: 4, r: 9, barW: 16, barY: 16, air: true, alt: 30, gun: { kind: 'rocket', range: 56, dmg: 5, rate: 0.3, y: 3, len: 6 } },
-  mlrs: { name: 'Roketatar', hp: 190, speed: 14, armor: 1, bounty: 26, leak: 2, r: 9, barW: 16, barY: 17, gun: { kind: 'rocket', range: 128, dmg: 13, rate: 0.14, splash: 16, turret: true, y: 13, len: 6 } },
-  boss: { name: 'Ağır Tank', hp: 1900, speed: 8, armor: 8, bounty: 220, leak: 10, r: 14, barW: 28, barY: 24, boss: true, gun: { kind: 'shell', range: 92, dmg: 40, rate: 0.2, turret: true, y: 15, len: 20 } },
+  mlrs: { name: 'Roketatar', body: { l: 13.8, w: 6.8 }, hp: 190, speed: 14, armor: 1, bounty: 26, leak: 2, r: 9, barW: 16, barY: 17, gun: { kind: 'rocket', range: 128, dmg: 13, rate: 0.14, splash: 16, turret: true, y: 13, len: 6 } },
+  boss: { name: 'Ağır Tank', body: { l: 17.5, w: 10.6, crush: true }, hp: 1900, speed: 8, armor: 8, bounty: 220, leak: 10, r: 14, barW: 28, barY: 24, boss: true, gun: { kind: 'shell', range: 92, dmg: 40, rate: 0.2, turret: true, y: 15, len: 20 } },
 };
 
 // Dalgalar: [tür, adet, aralık(sn), başlangıç(sn)].
