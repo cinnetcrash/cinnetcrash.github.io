@@ -61,7 +61,7 @@ function dunyaCiz(cv, sec, t = 0) {
   });
   for (const e of G.w.e) {        // yoldakiler
     let p = clamp((G.t - e.t0) / Math.max(1, e.t1 - e.t0), 0, 1); if (e.d || e.k === 'dus') p = 1 - p; const [x, y] = yolda(ev, VADI[e.v], p), sol = (VADI[e.v].x > ev.x) === !(e.d || e.k === 'dus') ? 1 : -1, n = Math.min(4, e.u.length || e.a);
-    for (let i = n - 1; i >= 0; i--) { c.save(); c.translate(x - sol * (i - (n - 1) / 2) * 11, y + (i % 2) * 4); c.scale(1.05 * sol, 1.05); const u = e.u[i] || { k: i % 3 === 2 ? 'rokcu' : 'rmizrak', id: i + 3, team: 1 }; const s = unitSpr({ ...u, x: 0, y: 0, f: 1, st: 'move', mv: 1, tt: i, cr: null, ca: 0 }, t + i); shadow(c, 0, 0, 7, 3.4); c.drawImage(s.c, -s.ox, -s.oy, s.w, s.h); c.restore(); }
+    for (let i = n - 1; i >= 0; i--) { c.save(); c.translate(x - sol * (i - (n - 1) / 2) * 11, y + (i % 2) * 4); c.scale(1.05 * sol, 1.05); const u = e.u[i] || { k: i % 3 === 2 ? 'rokcu' : 'rmizrak', id: i + 3, team: 1 }; const s = unitSpr({ ...u, x: 0, y: 0, f: 1, yk: 1, px: undefined, st: 'move', mv: 1, tt: i, cr: null, ca: 0 }, t + i); shadow(c, 0, 0, 7, 3.4); c.drawImage(s.c, -s.ox, -s.oy, s.w, s.h); c.restore(); }
   }
 }
 const dunyaVur = (x, y) => { let b = null, bd = 44; VADI.forEach((v, i) => { const d = Math.hypot(v.x - x, v.y + 6 - y); if (d < bd) { bd = d; b = i; } }); return b; };

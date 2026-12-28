@@ -69,6 +69,7 @@ button.mut{background:none;border:0;padding:0 4px;margin:0;color:inherit;cursor:
 @media(max-width:480px){#top{flex-wrap:wrap}#res{order:2;flex:1 0 100%}#sky{flex:1}#ctl button{height:40px}}
 @media(max-height:480px){#msgs{left:auto;right:10px;transform:none;width:auto;justify-items:end;max-width:calc(54vw - 34px)}#title header p{display:none}#title h1{font-size:44px;margin:0}#title nav{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;width:min(760px,96vw);max-width:none}#title nav>*{flex:1 1 200px;width:auto}#quest{width:min(360px,46vw)}#mini{width:120px;height:60px;border-width:3px}#panel{grid-template-columns:96px minmax(0,1fr);gap:8px}#who p{font-size:13.5px}#acts{max-height:92px;flex-wrap:nowrap;overflow-x:auto}#acts .act{flex:none;width:76px}.gd{padding:6px 10px}#quest .gd span{font-size:14px}#quest{top:calc(58px + env(safe-area-inset-top,0px))}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(min-width:701px) and (min-height:481px){#title nav:not(:has(form,input,textarea)){display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:12px;width:auto;min-width:min(700px,94vw)}#title nav:not(:has(form,input,textarea))>*{flex:0 1 270px;width:auto}#title h1{font-size:clamp(48px,11vh,92px)}}#title header p{text-shadow:0 1px 3px #1e0b0c,0 0 10px #1e0b0ccc}
 </style>
 </head>
 <body>
@@ -82,8 +83,8 @@ button.mut{background:none;border:0;padding:0 4px;margin:0;color:inherit;cursor:
 <div id="sal"></div><div id="tip"></div><div id="arrow" aria-hidden="true" hidden><svg viewBox="0 0 40 46"><path d="M20 45L3 25h9V2h16v23h9z" fill="#ffd25e" stroke="#421611" stroke-width="3" stroke-linejoin="round"/></svg></div>
 <div class="modal" id="modal" hidden><div class="box" role="dialog" aria-modal="true"></div></div>
 <div id="title"><canvas></canvas><header><h1>Taş Tepeler</h1><p>Karanlıkta bir avuç insan. Önce ateş, sonra taşlar.</p><span id="ver"></span></header><nav id="nav"><div id="load">Kayıtlar aranıyor…</div></nav></div>
-<script src="data.js?v=0.17.0-beta"></script><script src="sim.js?v=0.17.0-beta"></script><script src="uretim.js?v=0.17.0-beta"></script><script src="sunucu.js?v=0.17.0-beta"></script>
-<script src="dunya.js?v=0.17.0-beta"></script>
-<script src="cevrimici.js?v=0.17.0-beta"></script><script src="render.js?v=0.17.0-beta"></script><script src="yapi.js?v=0.17.0-beta"></script><script src="harita.js?v=0.17.0-beta"></script><script src="ses.js?v=0.17.0-beta"></script><script src="ui.js?v=0.17.0-beta"></script>
+<script src="data.js?v=0.18.0-beta"></script><script src="sim.js?v=0.18.0-beta"></script><script src="uretim.js?v=0.18.0-beta"></script><script src="sunucu.js?v=0.18.0-beta"></script>
+<script src="dunya.js?v=0.18.0-beta"></script>
+<script src="cevrimici.js?v=0.18.0-beta"></script><script src="gorsel.js?v=0.18.0-beta"></script><script src="render.js?v=0.18.0-beta"></script><script src="yapi.js?v=0.18.0-beta"></script><script src="harita.js?v=0.18.0-beta"></script><script src="ses.js?v=0.18.0-beta"></script><script src="ui.js?v=0.18.0-beta"></script>
 </body>
 </html>

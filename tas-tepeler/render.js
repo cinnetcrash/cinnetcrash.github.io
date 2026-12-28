@@ -32,7 +32,7 @@ function warpGround() {
   }
 }
 function buildGround() {
-  buildHeight(); PATHS = new WeakMap();
+  buildHeight(); PATHS = new WeakMap(); zemP = null; const orn = gzVar('cim');
   const R = 8, S = N * R, s = SITES[G.site % SITES.length], n1 = noise(G.seed + 21, 5), n2 = noise(G.seed + 22, 2.2), n3 = noise(G.seed + 23, .55), lo = mk(S, S), lx = lo.getContext('2d'), im = lx.createImageData(S, S);
   waterT = []; const T = new Uint8Array(S * S), V = new Float32Array(S * S), F = new Float32Array(S * S);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
@@ -43,7 +43,7 @@ function buildGround() {
   const DS = new Float32Array(S * S).fill(9); DERE = [];
   if (G.hv === 2) for (const { p, w } of dereler(G.seed, G.site)) {
     const yol = new Path2D(); let a0 = 1;
-    for (let i = 0; i < p.length; i++) { const [x, y] = p[i]; if (!inb(x | 0, y | 0) || G.ter[ix(x | 0, y | 0)] === 3) { a0 = 1; continue; } const [a, b] = iso(x, y); if (a0) yol.moveTo(a, b); else yol.lineTo(a, b); a0 = 0; } DERE.push({ yol, w });
+    const par = []; let ox = 0, oy = 0; for (let i = 0; i < p.length; i++) { const [x, y] = p[i]; if (!inb(x | 0, y | 0) || G.ter[ix(x | 0, y | 0)] === 3) { a0 = 1; continue; } const [a, b] = iso(x, y); if (a0) yol.moveTo(a, b); else { yol.lineTo(a, b); par.push([ox, oy, a, b]); } ox = a; oy = b; a0 = 0; } DERE.push({ yol, w, par });
     for (let i = 1; i < p.length; i++) { const l = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]), n = Math.max(1, Math.ceil(l * 6)); for (let k = 0; k < n; k++) { const X = (p[i - 1][0] + (p[i][0] - p[i - 1][0]) * k / n) * R, Y = (p[i - 1][1] + (p[i][1] - p[i - 1][1]) * k / n) * R; for (let y = Math.max(0, Y - 16 | 0); y <= Math.min(S - 1, Y + 16); y++) for (let x = Math.max(0, X - 16 | 0); x <= Math.min(S - 1, X + 16); x++) { const d = Math.hypot(x - X, y - Y) / R - w, o = y * S + x; if (d < DS[o]) DS[o] = d; } } }
   }
   const q = (x, y) => clamp(y, 0, S - 1) * S + clamp(x, 0, S - 1), near = (x, y, d, k) => { let n = 0; for (const [a, b] of [[d, 0], [-d, 0], [0, d], [0, -d], [d, d], [-d, -d], [d, -d], [-d, d]]) if (T[q(x + a, y + b)] === k) n++; return n / 8; };
@@ -74,7 +74,7 @@ function buildGround() {
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const t = G.ter[ix(x, y)]; if (t === 3) { waterT.push([x, y]); continue; } if (t === 5) continue;
     const bloom = n2(x + 40, y) > .62 ? ['#d8452e', '#f0c84a', '#f4ead8'][(n1(x, y + 40) * 9 | 0) % 3] : null;
-    for (let i = 0; i < 5; i++) {
+    if (!orn) for (let i = 0; i < 5; i++) {
       const [a, b] = isoF(x + r(), y + r()), q = r();
       if (t === 2) { if (q < .4) { line(c, 'rgba(110,96,74,.35)', 1, a, b, a + 6 + q * 14, b + 2, a + 12 + q * 10, b - 1); } else if (q < .6) { ell(c, '#b9ac8b', a, b, 4, 2.2); ell(c, '#ded3b6', a - 1, b - 1, 3, 1.5); } }
       else if (t === 4) { ell(c, '#c8bd9c', a, b, 5, 2.6); }
@@ -100,6 +100,7 @@ const SP = {};
 const winter = () => !!G && G.t > 0 && (dayN() - 1) % 4 === 3;
 function spr(k, w, h, ox, oy, fn) {
   const sn = winter() && !/^(ocak|meat|findpinar|agil)/.test(k), K = sn ? k + '*' : k; w += 28; ox += 14;
+  if (!SP[K]) SP[K] = gzAl(K);
   if (!SP[K]) { const c = mk(w * 3, h * 3), x = c.getContext('2d'); x.scale(3, 3); x.translate(ox, oy); fn(x); const f = finish(c, sn), l = mk(w, h), y = l.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(f, 0, 0, w, h); SP[K] = { c: f, l, s: silh(f, w, h), w, h, ox, oy }; } return SP[K];
 }
 // düşen gölge için siyah silüet
@@ -221,6 +222,7 @@ const PORD = [0, 1, 7, 4, 9, 2, 5, 8, 3, 6, 11, 10];   // dikiliş sırası: ön
 function pilPos(n) { const p = PORD[n]; return p < 2 ? [p ? 17 : -17, p ? 3 : -3, 64] : [...RING[p - 2], 40]; }
 const pilSpr = (h, k) => spr('pil' + h + k, h * 1.3, h * 1.3, h * .5, h * 1.15, c => tpillar(c, 0, 0, h, k));
 function drawTemple(c, X, Y, done, tot) {
+  if (gzVar('tapwall')) return gzTapinak(c, X, Y, tot);
   const x = 0, y = 0; c.save(); c.translate(X, Y); c.scale(1.5, 1.5);
   const wall = spr('tapwall', 200, 124, 100, 66, c => {
     ell(c, 'rgba(40,20,10,.25)', 6, 5, 88, 45); ell(c, '#a9946a', 0, 2, 87, 43); ell(c, '#c9b587', 0, 0, 84, 41); const q = rng(12), ring = (R, r2, n, h, sz) => { const p = []; for (let i = 0; i < n; i++) { const a = i / n * 6.283; if (a > 1.32 && a < 1.82) continue; p.push([Math.cos(a) * R, Math.sin(a) * r2, h + q() * 2, sz * (.85 + q() * .3)]); } p.sort((a, b) => a[1] - b[1]); for (const [x, y, h, z] of p) { ell(c, '#8a7853', x, y + 1, z, z * .62); poly(c, '#a5936a', x - z, y, x + z, y, x + z * .95, y - h, x - z * .95, y - h); poly(c, '#c4b286', x - z, y, x, y + z * .3, x, y - h, x - z * .95, y - h); ell(c, '#e4d6b0', x, y - h, z * .95, z * .52); } };
@@ -275,11 +277,12 @@ const UF = new Map(), FRN = 8;
 const yukR = u => u.ml || (u.cr === 'food' ? 'meyve' : u.cr);   // sırttaki yük
 const alet = u => u.st !== 'gather' ? '' : u.ml === 'balik' ? 'b' : u.cr === 'su' || u.ml === 'un' || u.ml === 'ekmek' || u.ml === 'sarap' || u.ml === 'elma' || u.ml === 'meyve' ? 'e' : u.cr === 'food' ? 'f' : '';   // elindeki: zıpkın, boş el, orak, balta
 function drawUnit(c, u, t) {
-  const [x, y] = iso(...at(u)), s = unitSpr(u, t); shadow(c, x, y, U[u.k].at ? 15 : u.team === 2 || u.k === 'kopek' ? 10 : 7, U[u.k].at ? 5 : 3.4);
-  c.save(); c.translate(x, y); c.scale(u.f, 1); c.drawImage(far ? s.l : s.c, -s.ox, -s.oy, s.w, s.h); c.restore();
+  const [x, y] = iso(...at(u)), s = unitSpr(u, t), nef = s.g && !calm && !u.mv && !u.act ? 1 + Math.sin(t * 1.9 + u.id * 1.7) * .008 : 1; shadow(c, x, y, U[u.k].at ? 15 : u.team === 2 || u.k === 'kopek' ? 10 : 7, U[u.k].at ? 5 : 3.4);
+  c.save(); c.translate(x, y); c.scale(u.f, nef); c.drawImage(far ? s.l : s.c, -s.ox, -s.oy, s.w, s.h); c.restore();
 }
 const UMAX = matchMedia('(pointer:coarse)').matches ? 420 : 700;
 function unitSpr(u, t) {
+  const g = gzBirim(u, t); if (g) return g;
   const two = 6.2832, ph = (v, o) => Math.floor(((v + o) % two) / two * FRN), a = u.mv ? ph(t * 11, u.id) : -1, b = u.act ? ph(t * 9, u.id) : -1, man = !!HIDE[u.k], dt = u.sw ? G.t - u.sw : 9, atk = !man ? dt < .25 ? 1 : 0 : dt >= 0 && dt < .42 ? 1 + (dt / .14 | 0) : 0, su = u.k === 'insan' && u.cr === 'su', work = u.st === 'gather' || u.st === 'build' ? 1 : u.st === 'attack' ? 2 : 0;
   if (man && (!u.dt || t - u.dt > .12)) { u.dt = t; yonBul(u); }   // arkası dönük mü
   const n = man && !far && !calm && a < 0 && b < 0 ? Math.floor((t * .9 + u.id * .37) % 1 * 4) : -1, B = man && work === 2 && u.k !== 'insan' && b >= 0 ? 0 : b, is = u.act ? work : 0;
@@ -296,7 +299,7 @@ function unitSpr(u, t) {
 function yonBul(u) {
   let dx = 0, dy = 0; const g = u.act && u.tg && G.by && G.by.get(u.tg);
   if (g) { const r = rectOf(g); dx = (r[0] + r[2]) / 2 - u.x; dy = (r[1] + r[3]) / 2 - u.y; } else if (u.act && u.g && u.g.n !== undefined) { dx = u.g.n % N + .5 - u.x; dy = (u.g.n / N | 0) + .5 - u.y; } else if (u.act && u.g && u.g.s !== undefined) { dx = u.g.s % N + .5 - u.x; dy = (u.g.s / N | 0) + .5 - u.y; } else if (u.mv && u.px !== undefined) { dx = u.x - u.px; dy = u.y - u.py; }
-  const e = dx + dy; if (Math.hypot(dx, dy) > .004) u.bk = e < -.35 * Math.abs(dx - dy) ? 1 : 0;
+  gzYon(u, dx, dy); const e = dx + dy; if (Math.hypot(dx, dy) > .004) u.bk = e < -.35 * Math.abs(dx - dy) ? 1 : 0;
 }
 function paintUnit(c, u, wk, sw, atk, work) {
   const legs = (col, w, L, h) => { for (const [x, s] of L) { const k = wk * 3.4 * s; line(c, col, w, x, -h, x + k * .3 - .6, -h * .5, x + k, 0); } };
@@ -415,9 +418,10 @@ function insanCiz(c, u, o) {
 }
 // ölenler beş saniye yerde kalır, sonra solup gider; atlının atı da yanına düşer
 const CES = [], CSN = 5, insanMi = u => !u.b && !!HIDE[u.k];
-function ceset(u) { if (CES.length > 80) CES.shift(); CES.push({ k: u.k, x: u.x, y: u.y, f: u.f || 1, id: u.id, team: u.team, cr: null, st: 'idle', t0: G.t }); }
+function ceset(u) { if (CES.length > 80) CES.shift(); CES.push({ k: u.k, x: u.x, y: u.y, f: u.f || 1, yk: u.yk, id: u.id, team: u.team, cr: null, st: 'idle', t0: G.t }); }
 function drawCeset(c, o, x, y) {
   const s = G.t - o.t0, d = Math.min(1, s / .35), a = clamp((CSN + .6 - s) / .6, 0, 1), yat = (k, dx, dy, r) => { const p = unitSpr({ ...o, k }, 0); c.save(); c.translate(x + dx * o.f, y + dy); c.scale(o.f, .72 + .28 * (1 - d)); c.rotate(-r * d * d); c.drawImage(p.c, -p.ox, -p.oy, p.w, p.h); c.restore(); };
+  if (gzCeset(c, o, x, y, a, s)) return;
   c.save(); c.globalAlpha = a; ell(c, 'rgba(40,20,10,.22)', x - 9 * o.f * d, y + 1, 8 + 9 * d, 4 + d); c.filter = 'none';
   if (U[o.k].at) { yat('yilki', 6, 5, 1.45); yat(o.k === 'atokcu' ? 'okcu' : o.k === 'ratli' ? 'rmizrak' : o.k === 'zirhli' ? 'demir' : 'mizrak', -8, 10, 1.5); } else yat(o.k, 8, 3, 1.5); c.restore();
 }
@@ -425,6 +429,7 @@ let glowC = null; const glow = () => { if (!glowC) { glowC = mk(128, 128); const
 function light2(c, x, y, r, a) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = clamp(a, 0, 1); c.drawImage(glow(), x - r, y - r * .8, r * 2, r * 1.6); c.restore(); }
 function flame(c, x, y, s, t) {
   light2(c, x, y - 12 * s, 44 * s, .5); if (calm) t = 1;
+  if (gzVar('alev')) return gzAlev(c, x, y, s, t);
   const f = (k, col, w, h, dx) => { const j = Math.sin(t * 9 + k * 2) * 2.4 + Math.sin(t * 15 + k) * 1.4, X = x + dx * s, H = (h + j * 1.4) * s, W = w * s; c.fillStyle = col; c.beginPath(); c.moveTo(X, y + 3 * s); c.bezierCurveTo(X - W * 1.5, y + 2 * s, X - W * 1.1, y - H * .45, X + (j * .5 - w * .15) * s, y - H * .62); c.quadraticCurveTo(X + (j * .4) * s, y - H * .8, X + j * s, y - H); c.quadraticCurveTo(X + W * .5 + j * .5 * s, y - H * .7, X + W * .8, y - H * .42); c.bezierCurveTo(X + W * 1.5, y - H * .1, X + W * .9, y + 3 * s, X, y + 3 * s); c.fill(); };
   f(7, '#c42e16', 6, 24, -6); f(5, '#c42e16', 6, 21, 6.500); f(1, '#dc3f1a', 9.500, 37, 0); f(8, '#ff7a1f', 4, 17, -5); f(6, '#ff7a1f', 4, 15, 5); f(2, '#ff8a24', 7, 28, 0); f(3, '#ffc23d', 4.800, 19, .5); f(4, '#fff3b8', 2.600, 10, 0);
 }
@@ -447,12 +452,12 @@ function grainTile() { const c = mk(384, 384), x = c.getContext('2d'), q = rng(6
 // düşen gölgeler: gündüz güneşten, gece ocaktan dışa doğru
 function castAll(c, L, t) {
   const dk = dark(), day = dk < .5, a = day ? .4 * (1 - dk * 2) : G.lit ? .42 * (dk * 2 - 1) : 0; if (a < .02) return;
-  const q = shX, z = cam.z / 2, p = clamp(tod() / NIGHT0, 0, 1) * 2 - 1, sx = .62 + .75 * Math.pow(Math.abs(p), 1.6), sy = .34, R = lightR(), [hx, hy] = iso(HX + .5, HY + .5);
+  const q = shX, z = cam.z / 2, p = clamp(tod() / NIGHT0, 0, 1) * 2 - 1, sx = .62 + .75 * Math.pow(Math.abs(p), 1.6), sy = gzHazir ? -.2 : .34, R = lightR(), [hx, hy] = iso(HX + .5, HY + .5);
   q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, shC.width, shC.height); const base = () => q.setTransform(z, 0, 0, z, W / 4 - cam.x * z, H / 4 - cam.y * z);
   const put = (s, x, y, f, k) => { let X = sx, Y = sy; if (!day) { const dx = x - hx, dy = y - hy, d = Math.hypot(dx, dy * 2) || 1, e = d / TW / 1.41; if (e > R * 1.1 || e < 1) return; q.globalAlpha = 1 - e / R / 1.1; X = dx / d * 1.15; Y = dy / d * 1.15; if (Math.abs(Y) < .1) Y = Y < 0 ? -.1 : .1; } base(); q.transform(k * f, 0, -X * k, -Y * k, x, y); q.drawImage(s.s, -s.ox, -s.oy, s.w, s.h); };
   for (const [, k, o, x, y, i] of L) {
     if (k === 0) { if (o.t !== 'balik') put(nodeSpr(o, i), x, y, 1, 1); } else if (k === 3) put(findSpr(o.k), x, y, 1, 1); else if (k === 2) put(unitSpr(o, t), x, y, o.f, 1);
-    else if (k === 1 && o.prog >= 1) { if (o.k === 'tapinak') G.tot.slice(0, 12).forEach((m, n) => { const [a, b, h] = pilPos(n); put(pilSpr(h, m), x + a * 1.5, y + b * 1.5, 1, 1.5); }); else if (!/^(tarla|ocak|agil|stok|ates|bahce)$/.test(o.k)) put(bSpr(o), x, y, 1, 1); }
+    else if (k === 1 && o.prog >= 1) { if (o.k === 'tapinak') G.tot.slice(0, 12).forEach((m, n) => { const [a, b, h] = pilPos(n); put(pilSpr(h, m), x + a * 1.5, y + b * 1.5, 1, gzVar('tapwall') ? 1 : 1.5); }); else if (!/^(tarla|ocak|agil|stok|ates|bahce)$/.test(o.k)) put(bSpr(o), x, y, 1, 1); }
   }
   q.globalAlpha = 1; q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = day ? '#28140f' : '#160818'; q.fillRect(0, 0, shC.width, shC.height); q.globalCompositeOperation = 'source-over';
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = a; c.imageSmoothingEnabled = true; c.drawImage(shC, 0, 0, shC.width * 2 * DPR, shC.height * 2 * DPR); c.restore();
@@ -492,12 +497,12 @@ function draw(ui) {
   far = z * DPR <= 1;
   const base = () => c.setTransform(DPR * z, 0, 0, DPR * z, DPR * (W / 2 - cam.x * z), DPR * (H / 2 - cam.y * z));
   base(); c.drawImage(ground, -N * TW, 0);
-  const se = (dayN() - 1) % 4, tint = ['rgba(120,170,60,.1)', '', 'rgba(200,110,30,.16)', 'rgba(238,243,248,.5)'][se]; if (tint) poly(c, tint, 0, 0, N * TW, N * TH, 0, 2 * N * TH, -N * TW, N * TH);
+  const se = (dayN() - 1) % 4, tint = ['rgba(120,170,60,.1)', '', 'rgba(200,110,30,.16)', gzHazir ? 'rgba(236,242,250,.72)' : 'rgba(238,243,248,.5)'][se]; if (tint) poly(c, tint, 0, 0, N * TW, N * TH, 0, 2 * N * TH, -N * TW, N * TH);
   const vx0 = cam.x - W / 2 / z - 90, vx1 = cam.x + W / 2 / z + 90, vy0 = cam.y - H / 2 / z - 60, vy1 = cam.y + H / 2 / z + 110, on = (x, y) => x > vx0 && x < vx1 && y > vy0 && y < vy1;
-  if (QL > 1 && !far && waterP) { if (!wavP) wavP = c.createPattern(waveTile(), 'repeat'); for (const [k, vx, vy, a] of [[1, 9, 3, .5], [1.7, -6, 4, .32]]) { const m = new DOMMatrix([k / 2, 0, 0, k / 4, calm ? 0 : t * vx, calm ? 0 : t * vy]); wavP.setTransform(m); c.globalAlpha = a; c.fillStyle = wavP; c.fill(waterP); } c.globalAlpha = 1; }
-  if (QL > 1 && z * DPR > 1.2) { if (!graP) graP = c.createPattern(grainTile(), 'repeat'); graP.setTransform(new DOMMatrix([1 / 3, 0, 0, 1 / 3, 0, 0])); c.fillStyle = graP; c.beginPath(); c.moveTo(0, 0); c.lineTo(N * TW, N * TH); c.lineTo(0, 2 * N * TH); c.lineTo(-N * TW, N * TH); c.fill(); }
+  if (QL && !far && waterP && gzVar('dalga')) gzSu(c, t); else if (QL > 1 && !far && waterP) { if (!wavP) wavP = c.createPattern(waveTile(), 'repeat'); for (const [k, vx, vy, a] of [[1, 9, 3, .5], [1.7, -6, 4, .32]]) { const m = new DOMMatrix([k / 2, 0, 0, k / 4, calm ? 0 : t * vx, calm ? 0 : t * vy]); wavP.setTransform(m); c.globalAlpha = a; c.fillStyle = wavP; c.fill(waterP); } c.globalAlpha = 1; }
+  if (z * DPR > .8 && gzZemin(c, vx0, vx1, vy0, vy1, se === 3)); else if (QL > 1 && z * DPR > 1.2) { if (!graP) graP = c.createPattern(grainTile(), 'repeat'); graP.setTransform(new DOMMatrix([1 / 3, 0, 0, 1 / 3, 0, 0])); c.fillStyle = graP; c.beginPath(); c.moveTo(0, 0); c.lineTo(N * TW, N * TH); c.lineTo(0, 2 * N * TH); c.lineTo(-N * TW, N * TH); c.fill(); }
   for (const [x, y] of waterT) { if ((x * 3 + y * 5) % 3) continue; const [a, b] = iso(x + .5, y + .5); if (on(a, b)) { const s = calm ? 0 : Math.sin(t * 1.3 + x + y * 2); line(c, `rgba(214,240,228,${.18 + s * .12})`, 1.4, a - 9 + s * 4, b, a + 7 + s * 4, b); const g = calm ? 0 : Math.sin(t * 2.1 + x * 5 + y * 3); if (g > .75) ell(c, `rgba(255,252,226,${(g - .75) * 3})`, a + (x * 7 % 13) - 6, b + 5, 2.4, .9); } }
-  if (!far) for (const { yol, w } of DERE) {   // akan su: aşağı kayan ışık çizgileri
+  if (!far && !gzVar('dalga')) for (const { yol, w } of DERE) {   // akan su: aşağı kayan ışık çizgileri
     c.lineCap = 'round'; for (const [k, l, g, h, a] of [[.42, 9, 25, 20, .34], [.16, 4, 31, 31, .5]]) { c.setLineDash([l, g]); c.lineDashOffset = calm ? 0 : -t * h; c.lineWidth = w * 9 * k; c.strokeStyle = `rgba(226,246,240,${a})`; c.stroke(yol); }
     c.setLineDash([]);
   }
@@ -559,9 +564,9 @@ function draw(ui) {
     const q = nightX, w = nightC.width, h = nightC.height; q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, w, h); q.fillStyle = `rgba(20,14,54,${.72 * dk})`; q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'destination-out';
     const hole = (x, y, r, a) => { const [sx, sy] = toScr(x, y), R = r * TW * 1.25 * z / 4; q.save(); q.translate(sx / 4, sy / 4); q.scale(1, .55); const g = q.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(.55, `rgba(0,0,0,${a * .75})`); g.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = g; q.fillRect(-R, -R, R * 2, R * 2); q.restore(); };
     const fl = calm ? 1 : 1 + Math.sin(t * 7) * .012 + Math.sin(t * 11.3) * .01;
-    if (G.lit) hole(HX + .5, HY + .5, lightR() * 1.15 * fl, 1); for (const b of G.blds) { const r = bLight(b); if (r) hole(b.x + b.s / 2, b.y + b.s / 2, r * 1.15 * fl, .95); } for (const b of G.blds) if (b.team === 1) hole(b.x + 1, b.y + 1, 3, .6);
+    if (G.lit) hole(HX + .5, HY + .5, lightR() * 1.15 * fl, .84); for (const b of G.blds) { const r = bLight(b); if (r) hole(b.x + b.s / 2, b.y + b.s / 2, r * 1.15 * fl, .72); } for (const b of G.blds) if (b.team === 1) hole(b.x + 1, b.y + 1, 3, .6);
     c.imageSmoothingEnabled = true; c.drawImage(nightC, 0, 0, cv.width, cv.height);
-    if (G.lit) { const [sx, sy] = toScr(HX + .5, HY + .5), R = lightR() * TW * z * fl; c.save(); c.setTransform(DPR, 0, 0, DPR * .55, DPR * sx, DPR * sy); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, `rgba(255,140,70,${.15 * dk})`); g.addColorStop(1, 'rgba(255,90,20,0)'); c.fillStyle = g; c.fillRect(-R, -R, R * 2, R * 2); c.restore(); }
+    if (G.lit) { const [sx, sy] = toScr(HX + .5, HY + .5), R = lightR() * TW * z * fl; c.save(); c.setTransform(DPR, 0, 0, DPR * .55, DPR * sx, DPR * sy); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, `rgba(255,128,84,${.11 * dk})`); g.addColorStop(1, 'rgba(255,90,20,0)'); c.fillStyle = g; c.fillRect(-R, -R, R * 2, R * 2); c.restore(); }
     base(); if (G.lit) for (const b of G.blds) if (bLight(b)) { const [x, y] = iso(b.x + b.s / 2, b.y + b.s / 2), f = calm ? 1 : .9 + Math.sin(t * 6 + b.id) * .1; const R = bLight(b) * TW; if (x > vx0 - R && x < vx1 + R && y > vy0 - R && y < vy1 + R) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = clamp(.07 * dk * f, 0, 1); c.drawImage(glow(), x - R, y - R * .55, R * 2, R * 1.1); c.restore(); if (b.k !== 'tapinak') light2(c, x, y + (b.k === 'kule' ? -70 : 2), b.k === 'ates' ? 60 : 22, .5 * dk * f); } }
     for (const u of G.units) if (u.k === 'saman' && u.team === 0) { const [x, y] = iso(...at(u)); light2(c, x + 7 * u.f, y - 26, 30, .7 * dk); }
     if (!calm && z > .65 && se < 3) for (const d of DEC) if (d[2] === 'ot' && G.vis[ix(d[0] | 0, d[1] | 0)]) { const p = Math.sin(t * 1.3 + d[0] * 9 + d[1] * 5); if (p < .2) continue; const [x, y] = iso(d[0], d[1]); if (on(x, y)) { const X = x + Math.sin(t * .7 + d[0]) * 16, Y = y - 16 + Math.sin(t * .9 + d[1]) * 9; light2(c, X, Y, 7, p * dk); ell(c, `rgba(240,255,150,${p * dk})`, X, Y, 1.1, 1.1); } }
@@ -596,7 +601,7 @@ function drawMini(m, sal = []) {
 // ---- giriş tablosu: alacakaranlıkta Göbeklitepe ----
 let titC = null;
 function drawTitle(cvs, t = 1) {
-  const w = Math.round(cvs.clientWidth * DPR), h = Math.round(cvs.clientHeight * DPR); if (!w || !h) return; if (cvs.width !== w || cvs.height !== h || !titC) { cvs.width = w; cvs.height = h; titC = mk(w, h); titleBack(titC.getContext('2d'), w, h); }
+  const w = Math.round(cvs.clientWidth * DPR), h = Math.round(cvs.clientHeight * DPR); if (!w || !h) return; if (tabloVar) return gzTablo(cvs.getContext('2d'), w, h, t); if (cvs.width !== w || cvs.height !== h || !titC) { cvs.width = w; cvs.height = h; titC = mk(w, h); titleBack(titC.getContext('2d'), w, h); }
   const c = cvs.getContext('2d'), hz = h * .5, S = Math.min(w, h * 1.3) / 1000, px = w * .5, fx = px, fy = hz + 172 * S; c.drawImage(titC, 0, 0); const n = calm ? 1 : .88 + Math.sin(t * 7) * .06 + Math.sin(t * 12.3) * .05;
   for (let i = 0; i < 40; i++) { const x = (i * 397 % 997) / 997 * w, y = Math.pow((i * 211 % 409) / 409, 2) * hz * .5, k = calm ? .5 : .5 + Math.sin(t * (1 + i % 4 * .5) + i) * .4; ell(c, `rgba(255,238,206,${k * .8})`, x, y, (1 + i % 3 * .5) * S * 1.3, (1 + i % 3 * .5) * S * 1.3); }
   if (!calm) for (let i = 0; i < 5; i++) { const x = ((i * .037 + t * .012) % 1.2 - .1) * w, y = hz * (.42 + i * .025) + Math.sin(t * .6 + i) * 6 * S, f = Math.sin(t * 5 + i * 1.7) * 6 * S; line(c, 'rgba(60,20,34,.75)', 2.6 * S, x - 12 * S, y - f, x, y, x + 12 * S, y - f); }

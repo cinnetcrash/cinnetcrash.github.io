@@ -508,6 +508,7 @@ function start(s) {
   else if (G.pend) totems();
 }
 initRender(C); const paint = () => { if (started) return; drawTitle($('title').firstElementChild, performance.now() / 1000); if (!calm) requestAnimationFrame(paint); }; paint(); if (calm) addEventListener('resize', paint); requestAnimationFrame(frame);
+gzBasla(() => { titC = null; for (const k in icons) delete icons[k]; rev++; if (started) { hud(); panel(); } else if (calm) paint(); });   // görseller gelince her şey yeniden çizilir
 function nav(s) {
   let info = ''; try { if (s) { const o = JSON.parse(s); info = `${SITES[o.site].n}, ${1 + Math.floor(o.t / DAY)}. gün`; } } catch { s = null; }
   $('nav').innerHTML = s ? `<button class="btn go" id="cont">Devam et: ${esc(info)}</button><button class="btn" id="fresh">Baştan yeni oyun</button>` : '<button class="btn go" id="fresh">Oyuna başla</button>'; $('nav').insertAdjacentHTML('beforeend', '<button class="btn" id="bCode">Kayıt koduyla devam et</button>'); $('bCode').onclick = codeIn;
