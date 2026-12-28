@@ -41,9 +41,15 @@ function gzBirim(u, t) {
   else if (u.k === 'insan') { if (u.act && (u.st === 'gather' || u.st === 'build' || u.st === 'attack')) { h = { b: 'zip', e: 'topla', f: 'bic' }[alet(u)] || 'kes'; n = i(GZK[h], h === 'kes' ? 1.35 : .8); } }
   else if (dt >= 0 && dt < .42) { h = 'vur'; n = 1 + (dt / .14 | 0); } else if (u.act && u.st === 'attack') h = 'vur';
   if (u.k === 'insan' && (h === 'dur' || h === 'yuru') && (u.ca > 1 || u.cr === 'su' && u.act)) { const y = yukR(u); if (GS.has(`yuk/${y}/${yk}`)) yk2 = y; }
-  const K = `${ad}/${h}${n}/${yk}` + (yk2 && '+' + yk2); let s = UF.get(K); if (s) { s.t = t; return s; }
+  const kr = G.kl && klan(u.team) ? u.team + 1 : 0, K = `${ad}/${h}${n}/${yk}` + (yk2 && '+' + yk2) + (kr ? '~' + kr : ''); let s = UF.get(K); if (s) { s.t = t; return s; }
   if (UF.size > UMAX) { const L = [...UF].sort((p, q) => p[1].t - q[1].t); for (let i = 0; i < L.length / 3; i++) UF.delete(L[i][0]); }
-  s = gzKenar(yk2 ? gzYuklu(`${ad}/${h}${n}/${yk}`, `yuk/${yk2}/${yk}`, yk > 1) : gzKes(`${ad}/${h}${n}/${yk}`)); s.t = t; UF.set(K, s); return s;
+  s = yk2 ? gzYuklu(`${ad}/${h}${n}/${yk}`, `yuk/${yk2}/${yk}`, yk > 1) : gzKes(`${ad}/${h}${n}/${yk}`); if (kr) gzBoya(s.c, RENK[u.team][0]); s = gzKenar(s); s.t = t; UF.set(K, s); return s;
+}
+// klan rengi: kumaştaki kırmızılar ve yeşiller klanın rengine döner, ışık gölge aynı kalır
+function gzBoya(c, r) {
+  const x = c.getContext('2d'), m = x.getImageData(0, 0, c.width, c.height), d = m.data, R = [1, 3, 5].map(i => parseInt(r.slice(i, i + 2), 16)), tp = Math.max(...R);
+  for (let i = 0; i < d.length; i += 4) { const a = d[i], b = d[i + 1], e = d[i + 2]; if (d[i + 3] < 9) continue; const kz = a >= 56 && b <= a * .56 && e <= a * .62; if (!kz && !(b > 40 && b > a * 1.05 && b > e * 1.04)) continue; const k = kz ? Math.min(1, (1 - b / a - .44) * 7) : Math.min(1, (b / a - 1.05) * 12), v = (kz ? a : b * 1.45) / tp; for (let j = 0; j < 3; j++) d[i + j] += (Math.min(255, R[j] * v) - d[i + j]) * k; }
+  x.putImageData(m, 0, 0);
 }
 function gzKenar(a) {   // uzaktan seçilsin diye ince koyu kenar ve bir tutam büyük boy
   const w = a.c.width + 6, h = a.c.height + 6, g = mk(w, h), y = g.getContext('2d'), o = mk(w, h), x = o.getContext('2d'); y.drawImage(a.c, 3, 3); y.globalCompositeOperation = 'source-in'; y.fillStyle = '#1c0d08'; y.fillRect(0, 0, w, h);
@@ -61,7 +67,7 @@ function gzCeset(c, o, x, y, a, s) {   // önce sendeler, sonra yatar
 }
 // ---- tapınak: modeller gerçek ölçüsünde ----
 function gzTapinak(c, X, Y, tot) {
-  blit(c, spr('tapwall', 0, 0, 0, 0), X, Y); const ps = tot.slice(0, 12).map((k, i) => [...pilPos(i), k]).sort((a, b) => a[1] - b[1]); for (const [a, b, h, k] of ps) blit(c, pilSpr(h, k), X + a * 1.5, Y + b * 1.5);
+  blit(c, klanSpr(spr('tapwall', 0, 0, 0, 0), KT, .34), X, Y); const ps = tot.slice(0, 12).map((k, i) => [...pilPos(i), k]).sort((a, b) => a[1] - b[1]); for (const [a, b, h, k] of ps) blit(c, pilSpr(h, k), X + a * 1.5, Y + b * 1.5);
 }
 // ---- zemin örtüsü: arazi türüne göre yinelenen ot, taş ve çakıl ----
 let zemP = null, benP = null; const ZPR = 12;
@@ -94,7 +100,7 @@ function gzSu(c, t) {   // iki yönden kayan ışıltılı dalga; yalnız görü
   for (const [k, vx, vy, a] of QL > 1 ? [[.42, 7, 3, .55], [.29, -5, 3.5, .45]] : [[.42, 7, 3, .7]]) { suP.setTransform(new DOMMatrix([k, 0, 0, k / 2, v * vx, v * vy])); c.globalAlpha = a; c.fillStyle = suP; if (suF) c.fill(waterP); c.strokeStyle = suP; c.lineCap = c.lineJoin = 'round'; for (const [yol, w] of suD) { c.lineWidth = w * TW * 1.5; c.stroke(yol); } } c.globalAlpha = 1;
 }
 // ---- giriş tablosu: çizilmiş sahne (saydam gökyüzü) + canlı ateş, duman ve kıvılcım ----
-const TABLO = new Image(); let tabloVar = false; TABLO.onload = () => { tabloVar = true; titC = null; }; TABLO.src = 'gorsel/baslik.webp?v=' + VER;
+const TABLO = new Image(); let tabloVar = false; TABLO.onload = () => { tabloVar = true; }; TABLO.src = 'gorsel/baslik.webp?v=' + VER;
 const tabloYer = (w, h) => { const d = (w / DPR > 700 ? 40 : 136) * DPR, k = Math.max(w / 2400, (h - d) * .86 / 1350); return [k, (w - 2400 * k) / 2, h - d - 1350 * k]; };   // altta düğmelere yer kalır
 function gzTablo(c, w, h, t) {
   const [k, x0, y0] = tabloYer(w, h);

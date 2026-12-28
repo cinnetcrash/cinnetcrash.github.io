@@ -44,8 +44,8 @@ const tahmin = (a, b) => { const q = a / b; return q >= 1.7 ? 'Kolay' : q >= 1.1
 
 // ---- yola çıkma ----
 const disari = () => { let n = 0; for (const e of G.w.e) n += e.u.length; return n; };
-const bosIsci = () => G.units.filter(u => u.team === 0 && u.k === 'insan').sort((a, b) => (a.st !== 'idle') - (b.st !== 'idle'));
-const bosAsker = () => G.units.filter(u => u.team === 0 && U[u.k].mil && !u.yar).sort((a, b) => uGuc(b) - uGuc(a));
+const bosIsci = () => G.units.filter(u => u.team === BEN && u.k === 'insan').sort((a, b) => (a.st !== 'idle') - (b.st !== 'idle'));
+const bosAsker = () => G.units.filter(u => u.team === BEN && U[u.k].mil && !u.yar).sort((a, b) => uGuc(b) - uGuc(a));
 function gonder(k, v, us, ek) {
   for (const u of us) { const g = u.g ? { ...u.g, t: u.gt, r: u.cr } : null; stop(u); u.job = g; u.mv = u.act = 0; u.home = u.back = u.res = null; G.units.splice(G.units.indexOf(u), 1); G.by.delete(u.id); }
   const p = oyuncu(v); if (p) ek.o = { id: p.id, ad1: p.ad1, ad2: p.ad2 };

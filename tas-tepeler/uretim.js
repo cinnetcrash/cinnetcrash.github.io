@@ -33,7 +33,7 @@ function yakinSu(x, y, max = 45, hepsi) {
 }
 // klan en yakın derenin yerini baştan bilir
 function dereyiGoster() { const c = yakinSu(HX, HY, 60, 1); if (c < 0) return; const x = c % N, y = c / N | 0; for (let j = -4; j < 5; j++) for (let i = -4; i < 5; i++) if (i * i + j * j < 18 && inb(x + i, y + j)) G.exp[ix(x + i, y + j)] = 1; }
-const suTasiyan = () => G.units.filter(u => u.g && u.g.s !== undefined).length;
+const suTasiyan = () => G.units.filter(u => u.team === BEN && u.g && u.g.s !== undefined).length;
 function baliklar(n) {
   let k = 0; for (const o of G.node) if (o && o.t === 'balik') k++;
   for (let i = 0; i < 400 && k < n; i++) { const a = rnd(6.283), d = i < 200 ? rnd(8, 24) : rnd(8, N / 2), x = Math.floor(HX + Math.cos(a) * d), y = Math.floor(HY + Math.sin(a) * d); if (!inb(x, y)) continue; const c = ix(x, y); if (!suKare(c) || G.node[c] || G.occ[c] || !open(c)) continue; if ([...D8, [2, 0], [-2, 0], [0, 2], [0, -2]].some(([p, q]) => inb(x + p, y + q) && G.node[ix(x + p, y + q)] && G.node[ix(x + p, y + q)].t === 'balik')) continue; G.node[c] = { t: 'balik', a: NODE.balik.a, m: NODE.balik.a }; k++; }
@@ -41,7 +41,7 @@ function baliklar(n) {
 const balikN = () => Math.round(6 * KB * KB);
 
 // ---- çalışma yerleri ----
-const isYeri = b => b && b.team === 0 && b.prog >= 1 && B[b.k].is;
+const isYeri = b => b && b.team === BEN && b.prog >= 1 && B[b.k].is;
 const calisan = b => G.units.filter(u => u.g && u.g.b === b.id).length;
 const SILH = { mizrak: 20, ok: 250 };   // ustalar bu kadar biriktirince durur
 const TARIF = {
@@ -64,7 +64,7 @@ function isle(u, b, dt) {
 }
 const yukU = u => (TARIF[u.ml] && TARIF[u.ml].yuk) || M.carry;
 // yapıya en uygun işçiyi yollar: önce boştakiler, sonra en yakın toplayıcı
-function isciBul(x, y) { let b = null, bd = 1e9; for (const u of G.units) if (u.k === 'insan' && u.team === 0 && !u.kac && (u.st === 'idle' || ((u.st === 'gather' || u.st === 'ret') && u.g && u.g.n !== undefined))) { const d = Math.hypot(u.x - x, u.y - y) + (u.st === 'idle' ? 0 : 30); if (d < bd) { bd = d; b = u; } } return b; }
+function isciBul(x, y) { let b = null, bd = 1e9; for (const u of G.units) if (u.k === 'insan' && u.team === BEN && !u.kac && (u.st === 'idle' || ((u.st === 'gather' || u.st === 'ret') && u.g && u.g.n !== undefined))) { const d = Math.hypot(u.x - x, u.y - y) + (u.st === 'idle' ? 0 : 30); if (d < bd) { bd = d; b = u; } } return b; }
 function isciCagir(b) { if (calisan(b) >= B[b.k].is.n) return 'Yer dolu'; const u = isciBul(b.x + 1, b.y + 1); if (!u) return 'Uygun işçi yok'; oGather(u, { b: b.id }); return ''; }
 function suyaYolla() { if (!suVar) return 'Bu vadide dere yok'; const c = yakinSu(HX, HY); if (c < 0) return 'Önce dereyi keşfet'; const u = isciBul(HX, HY); if (!u) return 'Uygun işçi yok'; oGather(u, { s: c }); return ''; }
 // boştakiler için: su, tarla ve işlikler
@@ -76,7 +76,7 @@ function isBul(u) {
 
 // on saniyede bir: boş kalan işliğe ve tarlaya, yabanda yiyecek toplayanlardan biri geçer
 function isDagit() {
-  const isci = G.units.filter(u => u.k === 'insan' && u.st === 'gather' && !u.kac && u.g), yaban = isci.filter(u => u.cr === 'food' && u.g.n !== undefined), ekin = isci.filter(u => { const b = u.g.b && G.by.get(u.g.b); return b && B[b.k].is.t; });
+  const isci = G.units.filter(u => u.k === 'insan' && u.team === BEN && u.st === 'gather' && !u.kac && u.g), yaban = isci.filter(u => u.cr === 'food' && u.g.n !== undefined), ekin = isci.filter(u => { const b = u.g.b && G.by.get(u.g.b); return b && B[b.k].is.t; });
   let b = G.blds.find(b => isYeri(b) && !B[b.k].is.t && !calisan(b) && girdiVar(tarif(b)) && (b.k === 'silahlik' ? G.k.mizrak < 5 || (G.age > 1 && G.k.ok < 80) : elde(Object.keys(tarif(b).g)[0]) > 20)), L = yaban.length > 1 || !b ? yaban : ekin;
   if (!b) { if (yaban.length < 3 || G.res.food > 400 + pop() * 20) return; b = G.blds.filter(b => isYeri(b) && B[b.k].is.t && calisan(b) < B[b.k].is.n).sort((p, q) => calisan(p) - calisan(q))[0]; } if (!b || !L.length) return;
   L.sort((p, q) => Math.hypot(p.x - b.x, p.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y)); oGather(L[0], { b: b.id });
@@ -109,12 +109,12 @@ function halk1() {
 }
 
 // ---- evler çağla iyileşir ----
-const evK = () => G.age >= 8 ? 4 : G.age >= 6 ? 3 : G.age >= 4 ? 2 : G.age >= 3 ? 1 : 0;
+const evK = (a = G.age) => a >= 8 ? 4 : a >= 6 ? 3 : a >= 4 ? 2 : a >= 3 ? 1 : 0;
 
 // yapıların arasında küçük bir boşlukta kapalı kalan kişi en yakın açık yere çıkar; surla kapatılmış geniş yerler sayılmaz
 function sikisan() {
   for (const u of G.units) {
-    if (u.team !== 0) continue; const c0 = ix(u.x | 0, u.y | 0); if (RC[c0]) continue;
+    if (u.team !== BEN) continue; const c0 = ix(u.x | 0, u.y | 0); if (RC[c0]) continue;
     const S = new Set([c0]), L = [c0]; while (L.length && S.size < 40) { const c = L.pop(), x = c % N, y = c / N | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (inb(x + a, y + b)) { const d = ix(x + a, y + b); if (!G.blk[d] && !S.has(d)) { S.add(d); L.push(d); } } } if (S.size >= 40) continue;
     let b = -1, bd = 9; for (let j = -8; j < 9; j++) for (let i = -8; i < 9; i++) { const x = (u.x | 0) + i, y = (u.y | 0) + j; if (inb(x, y) && RC[ix(x, y)] && !G.blk[ix(x, y)]) { const d = Math.hypot(i, j); if (d < bd) { bd = d; b = ix(x, y); } } }
     if (b >= 0) { u.x = u.px = b % N + .5; u.y = u.py = (b / N | 0) + .5; u.path = null; }
@@ -127,7 +127,7 @@ function kilerYukle() {
     const f = G.res.food; G.k = yeniKiler(0); G.k.meyve = f * .4; G.k.tahil = f * .3; G.k.et = f * .3; G.k.su = 80; G.k.mizrak = 10; G.k.ok = 120; G.hep = 1; G.mut = 55; G.yas = 0;
     G.gk = G.t / 270 * DAY - G.t;   // günler kısaldı: gün sayısı ve saat aynı kalsın
     for (const u of [...G.units, ...G.ins]) if (u.cr === 'food') u.ml = 'meyve';
-    for (const b of G.blds) if (b.team === 0 && b.k === 'kulube') b.hp *= surK('kulube');
+    for (const b of G.blds) if (b.team === BEN && b.k === 'kulube') b.hp *= surK('kulube');
     if (G.q < 15) { let n = G.q; for (let i = 0; i < Q.length; i++) if (!Q[i].y && n-- === 0) { G.q = i; break; } } else G.q = Math.max(G.q, Q.length);
     for (let k = 0, i = 0; k < 14 && i < 500; i++) { const a = rnd(6.283), d = rnd(9, 30), x = Math.round(HX + Math.cos(a) * d), y = Math.round(HY + Math.sin(a) * d), c = inb(x, y) ? ix(x, y) : -1; if (c >= 0 && G.ter[c] < 3 && !G.node[c] && !G.occ[c] && !G.units.some(u => ix(u.x | 0, u.y | 0) === c)) { G.node[c] = { t: 'elma', a: NODE.elma.a, m: NODE.elma.a }; setBlk(c); k++; } } flood();
   }

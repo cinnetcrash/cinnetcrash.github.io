@@ -276,8 +276,23 @@ function blob(c, f, ...p) { const n = p.length / 2, X = i => p[(i % n) * 2], Y =
 const UF = new Map(), FRN = 8;
 const yukR = u => u.ml || (u.cr === 'food' ? 'meyve' : u.cr);   // sırttaki yük
 const alet = u => u.st !== 'gather' ? '' : u.ml === 'balik' ? 'b' : u.cr === 'su' || u.ml === 'un' || u.ml === 'ekmek' || u.ml === 'sarap' || u.ml === 'elma' || u.ml === 'meyve' ? 'e' : u.cr === 'food' ? 'f' : '';   // elindeki: zıpkın, boş el, orak, balta
+// klan savaşı: yapılar klanın renginde, birimin ayağında renkli halka
+const isikli = b => (dost(b.team, BEN) || G.exp[ix(b.x, b.y)]) && bLight(b), gorur = k => dost(k.t, BEN) || G.exp[ix(k.x, k.y)];
+// yapının sazı, ahşabı ve kerpici klan rengine döner; taş az boyanır, ışık gölge aynı kalır
+const KBOYA = new WeakMap(); const TASY = { duvar: .4, kapi: .4, kule: .4, bahce: 0, agil: .4 }; let KT = -1;   // KT: o an çizilen yapının klanı
+function klanSpr(s, t, en = .6) {
+  if (!G.kl || !klan(t) || !s || !en) return s; let m = KBOYA.get(s); if (!m) KBOYA.set(s, m = {}); if (m[t]) return m[t];
+  if (t === 3) en *= 1.25;   // sarı sazın üstünde mavi griye kaçmasın
+  const R = [1, 3, 5].map(i => parseInt(RENK[t][0].slice(i, i + 2), 16)), lr = R[0] * .3 + R[1] * .59 + R[2] * .11, boya = c => {
+    const o = mk(c.width, c.height), x = o.getContext('2d'); x.drawImage(c, 0, 0); const im = x.getImageData(0, 0, o.width, o.height), d = im.data;
+    for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 9) continue; const a = d[i], b = d[i + 1], e = d[i + 2], mx = Math.max(a, b, e), st = mx ? (mx - Math.min(a, b, e)) / mx : 0, k = clamp((st - .1) * 3.2 * en, .1, en) * Math.min(1, mx / 60), v = (a * .3 + b * .59 + e * .11) / lr * .86; for (let j = 0; j < 3; j++) d[i + j] += (Math.min(255, R[j] * v) - d[i + j]) * k; }
+    x.putImageData(im, 0, 0); return o; };
+  return m[t] = { ...s, c: boya(s.c), l: boya(s.l) };
+}
+function halkaCiz(c, u, x, y) { const at = U[u.k].at, r = RENK[u.team][0], a = at ? 17 : 10, b = at ? 8 : 4.8; c.globalAlpha = .34; ell(c, r, x, y, a, b); c.globalAlpha = 1; c.strokeStyle = r; c.lineWidth = far ? 2.4 : 1.7; c.beginPath(); c.ellipse(x, y, a, b, 0, 0, 7); c.stroke(); }
 function drawUnit(c, u, t) {
   const [x, y] = iso(...at(u)), s = unitSpr(u, t), nef = s.g && !calm && !u.mv && !u.act ? 1 + Math.sin(t * 1.9 + u.id * 1.7) * .008 : 1; shadow(c, x, y, U[u.k].at ? 15 : u.team === 2 || u.k === 'kopek' ? 10 : 7, U[u.k].at ? 5 : 3.4);
+  if (G.kl && klan(u.team)) halkaCiz(c, u, x, y);
   c.save(); c.translate(x, y); c.scale(u.f, nef); c.drawImage(far ? s.l : s.c, -s.ox, -s.oy, s.w, s.h); c.restore();
 }
 const UMAX = matchMedia('(pointer:coarse)').matches ? 420 : 700;
@@ -457,7 +472,7 @@ function castAll(c, L, t) {
   const put = (s, x, y, f, k) => { let X = sx, Y = sy; if (!day) { const dx = x - hx, dy = y - hy, d = Math.hypot(dx, dy * 2) || 1, e = d / TW / 1.41; if (e > R * 1.1 || e < 1) return; q.globalAlpha = 1 - e / R / 1.1; X = dx / d * 1.15; Y = dy / d * 1.15; if (Math.abs(Y) < .1) Y = Y < 0 ? -.1 : .1; } base(); q.transform(k * f, 0, -X * k, -Y * k, x, y); q.drawImage(s.s, -s.ox, -s.oy, s.w, s.h); };
   for (const [, k, o, x, y, i] of L) {
     if (k === 0) { if (o.t !== 'balik') put(nodeSpr(o, i), x, y, 1, 1); } else if (k === 3) put(findSpr(o.k), x, y, 1, 1); else if (k === 2) put(unitSpr(o, t), x, y, o.f, 1);
-    else if (k === 1 && o.prog >= 1) { if (o.k === 'tapinak') G.tot.slice(0, 12).forEach((m, n) => { const [a, b, h] = pilPos(n); put(pilSpr(h, m), x + a * 1.5, y + b * 1.5, 1, gzVar('tapwall') ? 1 : 1.5); }); else if (!/^(tarla|ocak|agil|stok|ates|bahce)$/.test(o.k)) put(bSpr(o), x, y, 1, 1); }
+    else if (k === 1 && o.prog >= 1) { if (o.k === 'tapinak') gOf(o.team).tot.slice(0, 12).forEach((m, n) => { const [a, b, h] = pilPos(n); put(pilSpr(h, m), x + a * 1.5, y + b * 1.5, 1, gzVar('tapwall') ? 1 : 1.5); }); else if (!/^(tarla|ocak|agil|stok|ates|bahce)$/.test(o.k)) put(bSpr(o), x, y, 1, 1); }
   }
   q.globalAlpha = 1; q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = day ? '#28140f' : '#160818'; q.fillRect(0, 0, shC.width, shC.height); q.globalCompositeOperation = 'source-over';
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = a; c.imageSmoothingEnabled = true; c.drawImage(shC, 0, 0, shC.width * 2 * DPR, shC.height * 2 * DPR); c.restore();
@@ -470,15 +485,15 @@ function fogUpdate() {
 let dirtC = null; const dirt = () => { if (!dirtC) { dirtC = mk(128, 128); const x = dirtC.getContext('2d'), q = rng(3); for (let i = 0; i < 70; i++) { const a = q() * 6.283, e = Math.sqrt(q()) * 40, R = 10 + q() * 14, X = 64 + Math.cos(a) * e, Y = 64 + Math.sin(a) * e, g = x.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, 'rgba(156,128,88,.3)'); g.addColorStop(1, 'rgba(156,128,88,0)'); x.fillStyle = g; x.fillRect(X - R, Y - R, R * 2, R * 2); } } return dirtC; };
 function drawDirt(c, on) {
   for (const b of G.blds) {
-    if (b.s < 2 || b.k === 'tarla' || b.k === 'bahce' || (b.team && !G.exp[ix(b.x, b.y)])) continue; const mx = b.x + b.s / 2, my = b.y + b.s / 2, [x, y] = iso(mx, my), R = b.s * TW * (b.k === 'ocak' ? 1.5 : 1.25);
-    if (b.team === 0 && b.k !== 'ocak' && b.prog >= 1) {
-      let p = PATHS.get(b); if (!p) { p = []; const q = rng(b.id * 13), mid = o => [o.x + o.s / 2, o.y + o.s / 2], far0 = Math.hypot(HX - mx, HY - my); let to = [HX + .5, HY + .5], bd = far0; for (const o of G.blds) if (o !== b && o.team === 0 && o.s > 1) { const [a, e] = mid(o), d = Math.hypot(a - mx, e - my); if (d < bd && Math.hypot(HX - a, HY - e) < far0 - .5) { bd = d; to = [a, e]; } } const dx = to[0] - mx, dy = to[1] - my, k = (q() < .5 ? -1 : 1) * (.12 + q() * .14); for (let i = 0; i <= 12; i++) { const t = i / 12, w = Math.sin(t * 3.14) * k; p.push(...iso(mx + dx * t - dy * w, my + dy * t + dx * w)); } PATHS.set(b, p); }
+    if (b.s < 2 || b.k === 'tarla' || b.k === 'bahce' || (b.team !== BEN && !G.exp[ix(b.x, b.y)])) continue; const mx = b.x + b.s / 2, my = b.y + b.s / 2, [x, y] = iso(mx, my), R = b.s * TW * (b.k === 'ocak' ? 1.5 : 1.25);
+    if (b.team === BEN && b.k !== 'ocak' && b.prog >= 1) {
+      let p = PATHS.get(b); if (!p) { p = []; const q = rng(b.id * 13), mid = o => [o.x + o.s / 2, o.y + o.s / 2], far0 = Math.hypot(HX - mx, HY - my); let to = [HX + .5, HY + .5], bd = far0; for (const o of G.blds) if (o !== b && o.team === BEN && o.s > 1) { const [a, e] = mid(o), d = Math.hypot(a - mx, e - my); if (d < bd && Math.hypot(HX - a, HY - e) < far0 - .5) { bd = d; to = [a, e]; } } const dx = to[0] - mx, dy = to[1] - my, k = (q() < .5 ? -1 : 1) * (.12 + q() * .14); for (let i = 0; i <= 12; i++) { const t = i / 12, w = Math.sin(t * 3.14) * k; p.push(...iso(mx + dx * t - dy * w, my + dy * t + dx * w)); } PATHS.set(b, p); }
       if (Math.hypot(HX - mx, HY - my) < 17) { line(c, 'rgba(150,122,84,.2)', 17, ...p); line(c, 'rgba(166,138,98,.24)', 10, ...p); line(c, 'rgba(192,166,122,.24)', 4, ...p); }
     }
     if (on(x, y)) c.drawImage(dirt(), x - R, y - R / 2, R * 2, R);
   }
 }
-const bSpr = o => o.k === 'kulube' ? evSpr(o) : B[o.k].kad ? BS[o.k](kad()) : BS[o.k]();
+const bSpr = o => o.k === 'kulube' ? evSpr(o) : B[o.k].kad ? BS[o.k](kad(gOf(o.team).age)) : BS[o.k]();
 // hava: ilkbahar yağmuru, yaz tozu, sonbahar sisi, kış tipisi
 function drawWeather(c, t) {
   const [k, a] = weather(); if (a <= 0) return; const z = cam.z, wr = (v, m) => ((v % m) + m) % m, n = Math.min(260, W * H / 5200) * (QL ? 1 : .35) * a | 0;
@@ -511,9 +526,9 @@ function draw(ui) {
   for (let i = 0; i < N * N; i++) { const n = G.node[i]; if (!n || !G.exp[i]) continue; const x = i % N, y = i / N | 0, [a, b] = iso(x + .5, y + .5); if (on(a, b)) L.push([x + y + 1, 0, n, a, b, i]); }
   for (const f of G.finds) if (G.exp[ix(f.x, f.y)]) { const [a, b] = iso(f.x + .5, f.y + .5); if (on(a, b)) L.push([f.x + f.y + 1, 3, f, a, b]); }
   if (QL && !far) for (const d of DEC) { const i = ix(d[0] | 0, d[1] | 0); if (!G.exp[i] || G.node[i] || G.occ[i]) continue; const [a, b] = iso(d[0], d[1]); if (on(a, b)) L.push([d[0] + d[1], 4, d, a, b]); }
-  for (const b of G.blds) { const [x, y] = iso(b.x + b.s / 2, b.y + b.s / 2); if (on(x, y) && (b.team === 0 || G.exp[ix(b.x, b.y)])) { if (B[b.k].walk) L.push([0, 1, b, x, y]); else if (b.k === 'tapinak') L.push([b.x + b.y + 2, 1, b, x, y]); else L.push([b.x + b.y + b.s, 1, b, x, y]); } }
-  for (let i = CES.length - 1; i >= 0; i--) { const o = CES[i], s = G.t - o.t0; if (s < 0 || s > CSN + .6) { CES.splice(i, 1); continue; } if (o.team && !G.vis[ix(o.x | 0, o.y | 0)]) continue; const [x, y] = iso(o.x, o.y); if (on(x, y)) L.push([o.x + o.y - .6, 5, o, x, y]); }
-  for (const u of G.units) { if (u.team && !G.vis[ix(u.x | 0, u.y | 0)]) continue; const [ax, ay] = at(u), [x, y] = iso(ax, ay); if (on(x, y)) L.push([ax + ay, 2, u, x, y]); }
+  for (const b of G.blds) { const [x, y] = iso(b.x + b.s / 2, b.y + b.s / 2); if (on(x, y) && (b.team === BEN || G.exp[ix(b.x, b.y)])) { if (B[b.k].walk) L.push([0, 1, b, x, y]); else if (b.k === 'tapinak') L.push([b.x + b.y + 2, 1, b, x, y]); else L.push([b.x + b.y + b.s, 1, b, x, y]); } }
+  for (let i = CES.length - 1; i >= 0; i--) { const o = CES[i], s = G.t - o.t0; if (s < 0 || s > CSN + .6) { CES.splice(i, 1); continue; } if (o.team !== BEN && !G.vis[ix(o.x | 0, o.y | 0)]) continue; const [x, y] = iso(o.x, o.y); if (on(x, y)) L.push([o.x + o.y - .6, 5, o, x, y]); }
+  for (const u of G.units) { if (u.team !== BEN && !G.vis[ix(u.x | 0, u.y | 0)]) continue; const [ax, ay] = at(u), [x, y] = iso(ax, ay); if (on(x, y)) L.push([ax + ay, 2, u, x, y]); }
   L.sort((a, b) => a[0] - b[0]);
   if (QL && z > .6) castAll(c, L, t);
   for (const [, k, o, x, y, i] of L) {
@@ -525,20 +540,21 @@ function draw(ui) {
       if (o.t === 'balik') balikCiz(c, x, y, i, t); else if (calm || z < .8 || (o.t !== 'tree' && o.t !== 'wheat')) blit(c, nodeSpr(o, i), x, y); else { const w = (Math.sin(t * 1.1 + x * .013 + y * .02) + Math.sin(t * 2.3 + x * .05) * .4) * (o.t === 'tree' ? .022 : .09); c.save(); c.transform(1, 0, w, 1, x, y); blit(c, nodeSpr(o, i), 0, 0); c.restore(); }
     }
     else if (k === 1) {
-      if (ui.sel.has(o.id)) { c.strokeStyle = o.team ? '#ff5a3c' : '#fff3c8'; c.lineWidth = 2; const s = o.s * TW, q = s / 2; c.beginPath(); c.moveTo(x, y - q); c.lineTo(x + s, y); c.lineTo(x, y + q); c.lineTo(x - s, y); c.closePath(); c.stroke(); }
+      const g = gOf(o.team); KT = o.team;
+      if (ui.sel.has(o.id)) { c.strokeStyle = !dost(o.team, BEN) ? '#ff5a3c' : '#fff3c8'; c.lineWidth = 2; const s = o.s * TW, q = s / 2; c.beginPath(); c.moveTo(x, y - q); c.lineTo(x + s, y); c.lineTo(x, y + q); c.lineTo(x - s, y); c.closePath(); c.stroke(); }
       if (o.prog < 1) { const s = o.s * TW; poly(c, 'rgba(120,84,48,.55)', x, y - s / 2, x + s, y, x, y + s / 2, x - s, y); c.save(); c.globalAlpha = .3 + .7 * o.prog; }
-      if (o.k === 'tapinak') drawTemple(c, x, y, o.prog, o.prog >= 1 ? G.tot : []); else if (o.k === 'tarla') blit(c, BS.tarla(o.prog < 1 ? 0 : o.wk0 ? 2 : 1), x, y); else blit(c, bSpr(o), x, y);
+      if (o.k === 'tapinak') drawTemple(c, x, y, o.prog, o.prog >= 1 ? g.tot : []); else if (o.k === 'tarla') blit(c, BS.tarla(o.prog < 1 ? 0 : o.wk0 ? 2 : 1), x, y); else blit(c, klanSpr(bSpr(o), o.team, TASY[o.k]), x, y);
       if (o.prog < 1) { c.restore(); bar(c, x, y - o.s * 14 - 14, 44, o.prog, '#ffc23d'); }
-      if (o.prog >= 1 && o.team === 0) { if (o.k === 'stok') stokCiz(c, x, y); else if (o.k === 'ambar') ambarCiz(c, x, y); }
-      if (o.k === 'ocak' && G.lit) { catiCiz(c, x, y, 1, 0); flame(c, x, y + 2, G.res.wood > 0 || dark() < .5 ? 1.05 : .5, t); catiCiz(c, x, y, 1, 1); }
-      if (o.k === 'ates' && o.prog >= 1) { catiCiz(c, x, y, .58, 0); if (G.lit) flame(c, x, y + 1, G.res.wood > 0 || dark() < .5 ? .6 : .3, t); catiCiz(c, x, y, .58, 1); }
-      if (!calm && z > .65 && o.team === 0 && o.prog >= 1) { if (o.k === 'ocak' && G.lit) { smoke(c, x, y - 114, t, 1, 0); for (let e = 0; e < 4; e++) { const p = (t * .45 + e * .25) % 1; ell(c, `rgba(255,${190 - p * 90 | 0},70,${(1 - p) * .9})`, x + Math.sin(t * 2 + e * 2.4) * 7 * p + (e - 1.5) * 4, y - 114 - p * 40, 1.3, 1.3); } } else if (o.k === 'ates' && G.lit) smoke(c, x, y - 66, t, .6, o.id); else if (o.k === 'firin' && o.wk0) smoke(c, x + 2, y - 46, t, .7, o.id); else if (o.k === 'kulube' && G.lit) smoke(c, x, y - [42, 66, 56, 78, 80][evK()], t, .5, o.id); }
-      if (o.prog >= 1 && o.hp < maxHp(o) - 1) bar(c, x, y - o.s * 14 - 20, 44, o.hp / maxHp(o), o.team ? '#ff5a3c' : '#a8c94a');
-      if (o.team === 0 && G.ins.length && B[o.k].ev) { const n = inside(o).length; if (n) { const Y = y - o.s * 14 - (o.k === 'kule' ? 78 + kad() * 14 : 34); c.fillStyle = 'rgba(66,22,17,.88)'; c.beginPath(); c.roundRect(x - 20, Y - 9, 40, 18, 9); c.fill(); ell(c, '#fdf0d8', x - 10, Y - 3.500, 2.6, 2.6); ell(c, '#fdf0d8', x - 10, Y + 3.600, 4.4, 3.2); c.fillStyle = '#fff3c8'; c.font = '800 12px "Alegreya Sans", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n + '/' + B[o.k].ev, x + 6, Y + .5); } }
-      if (o.team === 0 && o.q.length) bar(c, x, y - o.s * 14 - 12, 44, 1 - o.q[0].l / o.q[0].s, '#7ed0c4');
+      if (o.prog >= 1 && (o.k === 'stok' || o.k === 'ambar')) ile(o.team, () => o.k === 'stok' ? stokCiz(c, x, y) : ambarCiz(c, x, y));
+      if (o.k === 'ocak' && g.lit) { catiCiz(c, x, y, 1, 0); flame(c, x, y + 2, g.res.wood > 0 || dark() < .5 ? 1.05 : .5, t); catiCiz(c, x, y, 1, 1); }
+      if (o.k === 'ates' && o.prog >= 1) { catiCiz(c, x, y, .58, 0); if (g.lit) flame(c, x, y + 1, g.res.wood > 0 || dark() < .5 ? .6 : .3, t); catiCiz(c, x, y, .58, 1); }
+      if (!calm && z > .65 && klan(o.team) && o.prog >= 1) { if (o.k === 'ocak' && g.lit) { smoke(c, x, y - 114, t, 1, 0); for (let e = 0; e < 4; e++) { const p = (t * .45 + e * .25) % 1; ell(c, `rgba(255,${190 - p * 90 | 0},70,${(1 - p) * .9})`, x + Math.sin(t * 2 + e * 2.4) * 7 * p + (e - 1.5) * 4, y - 114 - p * 40, 1.3, 1.3); } } else if (o.k === 'ates' && g.lit) smoke(c, x, y - 66, t, .6, o.id); else if (o.k === 'firin' && o.wk0) smoke(c, x + 2, y - 46, t, .7, o.id); else if (o.k === 'kulube' && g.lit) smoke(c, x, y - [42, 66, 56, 78, 80][evK(g.age)], t, .5, o.id); }
+      if (o.prog >= 1 && o.hp < maxHp(o) - 1) bar(c, x, y - o.s * 14 - 20, 44, o.hp / maxHp(o), !dost(o.team, BEN) ? '#ff5a3c' : '#a8c94a');
+      if (o.team === BEN && G.ins.length && B[o.k].ev) { const n = inside(o).length; if (n) { const Y = y - o.s * 14 - (o.k === 'kule' ? 78 + kad() * 14 : 34); c.fillStyle = 'rgba(66,22,17,.88)'; c.beginPath(); c.roundRect(x - 20, Y - 9, 40, 18, 9); c.fill(); ell(c, '#fdf0d8', x - 10, Y - 3.500, 2.6, 2.6); ell(c, '#fdf0d8', x - 10, Y + 3.600, 4.4, 3.2); c.fillStyle = '#fff3c8'; c.font = '800 12px "Alegreya Sans", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n + '/' + B[o.k].ev, x + 6, Y + .5); } }
+      if (o.team === BEN && o.q.length) bar(c, x, y - o.s * 14 - 12, 44, 1 - o.q[0].l / o.q[0].s, '#7ed0c4');
     } else {
-      const s = ui.sel.has(o.id); if (s) { c.strokeStyle = o.team ? '#ff5a3c' : '#fff3c8'; c.lineWidth = 1.8; c.beginPath(); c.ellipse(x, y, U[o.k].at ? 19 : 11, U[o.k].at ? 9 : 5.5, 0, 0, 7); c.stroke(); }
-      drawUnit(c, o, t); if (s || o.hp < maxHp(o) - .5) bar(c, x, y - (U[o.k].at ? 50 : 38), 20, o.hp / maxHp(o), o.team === 0 ? '#a8c94a' : '#ff5a3c');
+      const s = ui.sel.has(o.id); if (s) { c.strokeStyle = !dost(o.team, BEN) ? '#ff5a3c' : '#fff3c8'; c.lineWidth = 1.8; c.beginPath(); c.ellipse(x, y, U[o.k].at ? 19 : 11, U[o.k].at ? 9 : 5.5, 0, 0, 7); c.stroke(); }
+      drawUnit(c, o, t); if (s || o.hp < maxHp(o) - .5) bar(c, x, y - (U[o.k].at ? 50 : 38), 20, o.hp / maxHp(o), dost(o.team, BEN) ? '#a8c94a' : '#ff5a3c');
     }
   }
   for (let i = FX.length - 1; i >= 0; i--) {
@@ -555,7 +571,7 @@ function draw(ui) {
   if (t - fogOld > .25) { fogOld = t; fogUpdate(); }
   c.imageSmoothingEnabled = true; c.drawImage(fogW, -N * TW, 0, 2 * N * TW, 2 * N * TH);
   // yerleştirme hayaleti
-  if (ui.ghost) { const { k, x, y } = ui.ghost, s = B[k].s, ok = canPlace(k, x, y) && can(B[k].c), [a, b] = iso(x + s / 2, y + s / 2), q = s * TW; poly(c, ok ? 'rgba(190,220,90,.45)' : 'rgba(230,60,30,.5)', a, b - q / 2, a + q, b, a, b + q / 2, a - q, b); c.globalAlpha = .75; if (k === 'tapinak') drawTemple(c, a, b, 1, []); else blit(c, k === 'tarla' ? BS.tarla(2) : bSpr({ k, id: 0 }), a, b); c.globalAlpha = 1; }
+  if (ui.ghost) { const { k, x, y } = ui.ghost, s = B[k].s, ok = canPlace(k, x, y) && can(B[k].c), [a, b] = iso(x + s / 2, y + s / 2), q = s * TW; poly(c, ok ? 'rgba(190,220,90,.45)' : 'rgba(230,60,30,.5)', a, b - q / 2, a + q, b, a, b + q / 2, a - q, b); c.globalAlpha = .75; KT = BEN; if (k === 'tapinak') drawTemple(c, a, b, 1, []); else blit(c, k === 'tarla' ? BS.tarla(2) : klanSpr(bSpr({ k, id: 0, team: BEN }), BEN), a, b); c.globalAlpha = 1; }
   if (ui.one && ui.one.ra) { const [a, b] = iso(...ui.one.ra); line(c, '#6b4320', 2, a, b, a, b - 24); poly(c, '#d8402c', a, b - 24, a + 14, b - 19, a, b - 14); }
   // gün batımı ve gece
   const dk = dark(); c.setTransform(1, 0, 0, 1, 0, 0);
@@ -564,11 +580,11 @@ function draw(ui) {
     const q = nightX, w = nightC.width, h = nightC.height; q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, w, h); q.fillStyle = `rgba(20,14,54,${.72 * dk})`; q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'destination-out';
     const hole = (x, y, r, a) => { const [sx, sy] = toScr(x, y), R = r * TW * 1.25 * z / 4; q.save(); q.translate(sx / 4, sy / 4); q.scale(1, .55); const g = q.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(.55, `rgba(0,0,0,${a * .75})`); g.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = g; q.fillRect(-R, -R, R * 2, R * 2); q.restore(); };
     const fl = calm ? 1 : 1 + Math.sin(t * 7) * .012 + Math.sin(t * 11.3) * .01;
-    if (G.lit) hole(HX + .5, HY + .5, lightR() * 1.15 * fl, .84); for (const b of G.blds) { const r = bLight(b); if (r) hole(b.x + b.s / 2, b.y + b.s / 2, r * 1.15 * fl, .72); } for (const b of G.blds) if (b.team === 1) hole(b.x + 1, b.y + 1, 3, .6);
+    if (G.lit) hole(HX + .5, HY + .5, lightR() * 1.15 * fl, .84); for (const k of KLAR) if (k.t !== BEN && !k.oldu && k.G.lit && gorur(k)) hole(k.x + .5, k.y + .5, 9 * fl, .74); for (const b of G.blds) { const r = isikli(b); if (r) hole(b.x + b.s / 2, b.y + b.s / 2, r * 1.15 * fl, .72); } for (const b of G.blds) if (b.team === 1) hole(b.x + 1, b.y + 1, 3, .6);
     c.imageSmoothingEnabled = true; c.drawImage(nightC, 0, 0, cv.width, cv.height);
     if (G.lit) { const [sx, sy] = toScr(HX + .5, HY + .5), R = lightR() * TW * z * fl; c.save(); c.setTransform(DPR, 0, 0, DPR * .55, DPR * sx, DPR * sy); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, `rgba(255,128,84,${.11 * dk})`); g.addColorStop(1, 'rgba(255,90,20,0)'); c.fillStyle = g; c.fillRect(-R, -R, R * 2, R * 2); c.restore(); }
-    base(); if (G.lit) for (const b of G.blds) if (bLight(b)) { const [x, y] = iso(b.x + b.s / 2, b.y + b.s / 2), f = calm ? 1 : .9 + Math.sin(t * 6 + b.id) * .1; const R = bLight(b) * TW; if (x > vx0 - R && x < vx1 + R && y > vy0 - R && y < vy1 + R) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = clamp(.07 * dk * f, 0, 1); c.drawImage(glow(), x - R, y - R * .55, R * 2, R * 1.1); c.restore(); if (b.k !== 'tapinak') light2(c, x, y + (b.k === 'kule' ? -70 : 2), b.k === 'ates' ? 60 : 22, .5 * dk * f); } }
-    for (const u of G.units) if (u.k === 'saman' && u.team === 0) { const [x, y] = iso(...at(u)); light2(c, x + 7 * u.f, y - 26, 30, .7 * dk); }
+    base(); if (G.lit) for (const b of G.blds) if (isikli(b)) { const [x, y] = iso(b.x + b.s / 2, b.y + b.s / 2), f = calm ? 1 : .9 + Math.sin(t * 6 + b.id) * .1; const R = bLight(b) * TW; if (x > vx0 - R && x < vx1 + R && y > vy0 - R && y < vy1 + R) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = clamp(.07 * dk * f, 0, 1); c.drawImage(glow(), x - R, y - R * .55, R * 2, R * 1.1); c.restore(); if (b.k !== 'tapinak') light2(c, x, y + (b.k === 'kule' ? -70 : 2), b.k === 'ates' ? 60 : 22, .5 * dk * f); } }
+    for (const u of G.units) if (u.k === 'saman' && u.team === BEN) { const [x, y] = iso(...at(u)); light2(c, x + 7 * u.f, y - 26, 30, .7 * dk); }
     if (!calm && z > .65 && se < 3) for (const d of DEC) if (d[2] === 'ot' && G.vis[ix(d[0] | 0, d[1] | 0)]) { const p = Math.sin(t * 1.3 + d[0] * 9 + d[1] * 5); if (p < .2) continue; const [x, y] = iso(d[0], d[1]); if (on(x, y)) { const X = x + Math.sin(t * .7 + d[0]) * 16, Y = y - 16 + Math.sin(t * .9 + d[1]) * 9; light2(c, X, Y, 7, p * dk); ell(c, `rgba(240,255,150,${p * dk})`, X, Y, 1.1, 1.1); } }
   }
   c.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -589,11 +605,12 @@ function drawMini(m, sal = []) {
   c.imageSmoothingEnabled = true; c.drawImage(miniC, 0, 0, w, h); c.setTransform(k, h / (2 * N), -k, h / (2 * N), w / 2, 0);
   for (let i = 0; i < N * N; i++) { const n = G.node[i]; if (n && G.exp[i]) { c.fillStyle = { tree: '#5c6b2c', bush: '#b3263a', wheat: '#ecc25c', stone: '#fff8e4', flint: '#2b2a31', meat: '#8f3b2a' }[n.t]; c.fillRect(i % N, i / N | 0, 1, 1); } }
   c.drawImage(fogC, 0, 0);
-  for (const b of G.blds) if (b.team === 0 || G.exp[ix(b.x, b.y)]) { c.fillStyle = b.team ? '#ff4a2c' : '#fff3c8'; c.fillRect(b.x - .4, b.y - .4, b.s + .8, b.s + .8); }
+  for (const b of G.blds) if (b.team === BEN || G.exp[ix(b.x, b.y)]) { c.fillStyle = G.kl && klan(b.team) ? RENK[b.team][0] : b.team !== BEN ? '#ff4a2c' : '#fff3c8'; c.fillRect(b.x - .4, b.y - .4, b.s + .8, b.s + .8); }
+  for (const k of KLAR) if (!k.oldu && gorur(k)) { c.fillStyle = RENK[k.t][0]; c.strokeStyle = '#fff3c8'; c.lineWidth = .9; c.beginPath(); c.arc(k.x + .5, k.y + .5, 3.2 + (k.G.kut && !calm ? 1.6 + Math.sin(performance.now() / 180) * 1.6 : 0), 0, 7); c.fill(); c.stroke(); }
   for (const f of G.finds) if (G.exp[ix(f.x, f.y)]) { c.fillStyle = '#6ff0e0'; c.fillRect(f.x - 1, f.y - 1, 3, 3); }
   if (G.campT <= 0 && G.raidN) { c.fillStyle = '#ff4a2c'; c.fillRect(G.camp[0] - 1, G.camp[1] - 1, 3.5, 3.5); }
   if (G.fr && (G.raidT <= 30 || G.t < (G.frE || 0)) && Math.sin(performance.now() / 160) > -.4) for (const [x, y] of G.fr) { c.fillStyle = '#ff2c10'; c.beginPath(); c.arc(x, y, 3.4, 0, 7); c.fill(); c.strokeStyle = '#fff3c8'; c.lineWidth = 1; c.stroke(); }
-  for (const u of G.units) if (u.team === 0 || G.vis[ix(u.x | 0, u.y | 0)]) { c.fillStyle = u.team === 0 ? '#ffb13d' : u.team === 1 || u.k === 'kurt' ? '#ff2c10' : '#e8d9b0'; c.fillRect(u.x - .7, u.y - .7, 1.5, 1.5); }
+  for (const u of G.units) if (u.team === BEN || G.vis[ix(u.x | 0, u.y | 0)]) { c.fillStyle = G.kl && klan(u.team) ? RENK[u.team][0] : u.team === BEN ? '#ffb13d' : u.team === 1 || u.k === 'kurt' ? '#ff2c10' : '#e8d9b0'; c.fillRect(u.x - .7, u.y - .7, 1.5, 1.5); }
   for (const q of sal) { const p = calm ? .5 : performance.now() / 700 % 1; c.strokeStyle = '#ff2c10'; c.lineWidth = 1.4; c.beginPath(); c.arc(q.x, q.y, 2 + 5 * p, 0, 7); c.stroke(); c.fillStyle = '#ff2c10'; c.beginPath(); c.arc(q.x, q.y, 2, 0, 7); c.fill(); c.strokeStyle = '#fff3c8'; c.lineWidth = .7; c.stroke(); }
   c.setTransform(1, 0, 0, 1, 0, 0); c.strokeStyle = '#fff3c8'; c.lineWidth = 2; const sx = w / (2 * N * TW), sy = h / (2 * N * TH); c.strokeRect((cam.x - W / 2 / cam.z) * sx + w / 2, (cam.y - H / 2 / cam.z) * sy, W / cam.z * sx, H / cam.z * sy);
 }

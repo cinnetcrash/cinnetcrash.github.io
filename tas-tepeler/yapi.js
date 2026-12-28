@@ -97,7 +97,7 @@ function elmaCiz(c, x, y, s, se, elma, q) {
 NS.elma = v => { const se = (dayN() - 1) % 4; return spr('elma' + v + se, 66, 64, 33, 52, c => elmaCiz(c, 0, 0, 1.05, se, v, rng(77))); };
 NS.balik = () => spr('balik', 60, 34, 30, 17, c => { for (const [x, y, s, r] of [[-12, -3, 1, .3], [8, 3, 1.1, -.2], [2, -8, .85, .15], [-6, 7, .8, -.1]]) { c.save(); c.translate(x, y); c.rotate(r); c.scale(s, s); c.globalAlpha = .82; blob(c, '#2c4a55', -7, 0, -2, -3, 5, -2.4, 8, 0, 5, 2.4, -2, 3); poly(c, '#2c4a55', -6, 0, -11, -3, -10, 3); c.globalAlpha = .9; line(c, '#9fc4c4', 1, -3, -1.2, 4, -1.2); c.restore(); } });
 
-const evSpr = o => BS.ev(evK(), o.id % 3), catiK = () => evK();
+const evSpr = o => BS.ev(evK(gOf(o.team).age), o.id % 3), catiK = () => evK();
 const kat = (v, ...L) => { let n = 0; for (const x of L) if (v >= x) n++; return n; };
 // stok alanının üstündeki yığınlar gerçek miktarı gösterir
 function stokCiz(c, x, y) {
@@ -106,7 +106,7 @@ function stokCiz(c, x, y) {
 }
 function ambarCiz(c, x, y) { const n = kat(G.res.food, 20, 90, 200, 400, 800, 1500); if (n) blit(c, BS.erzak(n), x, y + 3); }
 // ocak ve ateş yeri: taş çember, alev, üstünde çatı
-function catiCiz(c, x, y, s, on) { const k = BS.cati(catiK(), on); c.save(); c.translate(x, y); c.scale(s, s); c.drawImage(far ? k.l : k.c, -k.ox, -k.oy, k.w, k.h); c.restore(); }
+function catiCiz(c, x, y, s, on) { const k = klanSpr(BS.cati(evK(gOf(KT).age), on), KT); c.save(); c.translate(x, y); c.scale(s, s); c.drawImage(far ? k.l : k.c, -k.ox, -k.oy, k.w, k.h); c.restore(); }
 function balikCiz(c, x, y, i, t) {
   const p = calm ? 0 : t * .5 + i; c.save(); c.globalAlpha = .75; const s = NS.balik(); c.translate(x + Math.sin(p) * 7, y + Math.cos(p * .8) * 3); c.scale(Math.cos(p) > 0 ? 1 : -1, 1); blit(c, s, 0, 0); c.restore();
   const q = calm ? .5 : (t * .55 + i * .37) % 1; c.strokeStyle = `rgba(230,246,240,${.7 * (1 - q)})`; c.lineWidth = 1.4; c.beginPath(); c.ellipse(x + (i % 5 - 2) * 4, y + (i % 3 - 1) * 4, 4 + q * 15, 2 + q * 7, 0, 0, 7); c.stroke();
