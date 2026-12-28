@@ -222,6 +222,26 @@ const RING = Array.from({ length: 10 }, (_, i) => { const a = (i + .5) / 10 * 6.
 const PORD = [0, 1, 7, 4, 9, 2, 5, 8, 3, 6, 11, 10];   // dikiliş sırası: önce ortadaki ikizler
 function pilPos(n) { const p = PORD[n]; return p < 2 ? [p ? 17 : -17, p ? 3 : -3, 64] : [...RING[p - 2], 40]; }
 const pilSpr = (h, k) => spr('pil' + h + k, h * 1.3, h * 1.3, h * .5, h * 1.15, c => tpillar(c, 0, 0, h, k));
+// gömülü çember: dikilitaşların başı topraktan görünen yayvan tepe. Gömüldüğünde yavaşça yükselir
+function drawHoyuk(c, h, X, Y) {
+  const p = clamp((G.t - h.t0) / 4, 0, 1), e = calm ? 1 : 1 - (1 - p) * (1 - p);
+  const s = spr('hoyuk' + G.site + h.n, 320, 200, 160, 116, c => {
+    const q = rng(41 + h.n), g = SITES[G.site].g, R = (a, k, o = 1) => `rgba(${a.map(v => clamp(v * k, 0, 255) | 0)},${o})`, W = 132, H = 62;
+    ell(c, 'rgba(40,22,10,.10)', 5, 7, W + 14, H + 9); ell(c, 'rgba(40,22,10,.16)', 5, 6, W + 5, H + 4);
+    const yol = () => { c.beginPath(); c.moveTo(-W, 4); c.bezierCurveTo(-W + 6, -16, -92, -48, -52, -64); c.bezierCurveTo(-26, -75, 26, -76, 54, -64); c.bezierCurveTo(94, -47, W - 6, -14, W, 4); c.bezierCurveTo(W - 6, 38, 74, H, 0, H); c.bezierCurveTo(-74, H, -W + 6, 38, -W, 4); c.closePath(); };
+    yol(); const t = c.createLinearGradient(-90, -80, 80, 66); t.addColorStop(0, R(g[0], 1.16)); t.addColorStop(.5, R(g[0], .94)); t.addColorStop(1, R(g[1], .66)); c.fillStyle = t; c.fill(); c.save(); yol(); c.clip();
+    for (let i = 0; i < 260; i++) { const a = q() * 6.283, r = Math.sqrt(q()), x = Math.cos(a) * r * W, y = Math.sin(a) * r * 66 - 4; ell(c, q() < .5 ? R(g[0], 1.24, .22) : R(g[1], .6, .2), x, y, 4 + q() * 9, 1.6 + q() * 3); }
+    for (let i = 0; i < 7; i++) { c.strokeStyle = R(g[1], .55, .16); c.lineWidth = 2; c.beginPath(); c.ellipse(0, 6 - i * 9, W - i * 15, 58 - i * 7, 0, .1, 3.04); c.stroke(); }
+    for (let i = 0; i < 210; i++) { const a = q() * 6.283, r = Math.sqrt(q()), x = Math.cos(a) * r * W * .97, y = Math.sin(a) * r * 64 - 4, b = 3 + q() * 5, m = q(); line(c, m < .4 ? R(g[0], 1.3, .8) : m < .75 ? R(g[1], 1.02, .9) : R(g[1], .7, .8), 1, x, y, x + (q() - .5) * 4, y - b); }
+    for (let i = 0; i < 26; i++) { const a = q() * 6.283, r = .35 + q() * .6, x = Math.cos(a) * r * W, y = Math.sin(a) * r * 60 - 2, z = 1.6 + q() * 3.4; ell(c, 'rgba(40,24,12,.35)', x + 1, y + 1, z * 1.2, z * .7); ell(c, '#b5a27a', x, y, z, z * .72); ell(c, '#dccda4', x - z * .25, y - z * .22, z * .6, z * .36); }
+    c.restore();
+    const n = clamp(h.n >> 1, 4, 6), T = [[0, -44, 1.25], [-27, -34, 1.05], [28, -36, 1.1], [-56, -16, .9], [58, -14, .95], [4, -10, .85]].slice(0, n).sort((a, b) => a[1] - b[1]);   // T başlı taşların topraktan çıkan uçları
+    for (const [x, y, k] of T) { ell(c, 'rgba(40,22,10,.4)', x + 7 * k, y + 2, 15 * k, 4.5 * k); poly(c, '#8f7c58', x + 5 * k, y - 11 * k, x + 8 * k, y - 13 * k, x + 8 * k, y - 1, x + 5 * k, y + 1); poly(c, '#c9b88f', x - 5 * k, y - 11 * k, x + 5 * k, y - 11 * k, x + 5 * k, y + 1, x - 5 * k, y + 1);
+      poly(c, '#d9c99d', x - 12 * k, y - 20 * k, x + 11 * k, y - 21 * k, x + 11 * k, y - 11 * k, x - 12 * k, y - 10 * k); poly(c, '#efe2bd', x - 12 * k, y - 20 * k, x - 9 * k, y - 23 * k, x + 14 * k, y - 24 * k, x + 11 * k, y - 21 * k); poly(c, '#97845e', x + 11 * k, y - 21 * k, x + 14 * k, y - 24 * k, x + 14 * k, y - 14 * k, x + 11 * k, y - 11 * k);
+      ell(c, R(g[0], .92), x, y + 1.5, 11 * k, 3.4 * k); for (let i = 0; i < 5; i++) line(c, R(g[1], 1.05), 1.2, x - 8 * k + i * 4 * k, y + 2, x - 9 * k + i * 4.4 * k, y - 4); }
+  });
+  if (e >= 1) return blit(c, s, X, Y); c.save(); c.translate(X, Y + 20 * (1 - e)); c.scale(.8 + .2 * e, Math.max(.05, e)); blit(c, s, 0, 0); c.restore();
+}
 function drawTemple(c, X, Y, done, tot) {
   if (gzVar('tapwall')) return gzTapinak(c, X, Y, tot);
   const x = 0, y = 0; c.save(); c.translate(X, Y); c.scale(1.5, 1.5);
@@ -542,15 +562,17 @@ function draw(ui) {
   const L = [];
   for (let i = 0; i < N * N; i++) { const n = G.node[i]; if (!n || !G.exp[i]) continue; const x = i % N, y = i / N | 0, [a, b] = iso(x + .5, y + .5); if (on(a, b)) L.push([x + y + 1, 0, n, a, b, i]); }
   for (const f of G.finds) if (G.exp[ix(f.x, f.y)]) { const [a, b] = iso(f.x + .5, f.y + .5); if (on(a, b)) L.push([f.x + f.y + 1, 3, f, a, b]); }
-  if (QL && !far) for (const d of DEC) { const i = ix(d[0] | 0, d[1] | 0); if (!G.exp[i] || G.node[i] || G.occ[i]) continue; const [a, b] = iso(d[0], d[1]); if (on(a, b)) L.push([d[0] + d[1], 4, d, a, b]); }
+  if (QL && !far) for (const d of DEC) { const i = ix(d[0] | 0, d[1] | 0); if (!G.exp[i] || G.node[i] || G.occ[i] || G.hoy && hoyukte(d[0] | 0, d[1] | 0).length) continue; const [a, b] = iso(d[0], d[1]); if (on(a, b)) L.push([d[0] + d[1], 4, d, a, b]); }
   for (const b of G.blds) { const [x, y] = iso(b.x + b.s / 2, b.y + b.s / 2); if (on(x, y) && (b.team === BEN || G.exp[ix(b.x, b.y)])) { if (B[b.k].walk) L.push([0, 1, b, x, y]); else if (b.k === 'tapinak') L.push([b.x + b.y + 2, 1, b, x, y]); else L.push([b.x + b.y + b.s, 1, b, x, y]); } }
   for (let i = CES.length - 1; i >= 0; i--) { const o = CES[i], s = G.t - o.t0; if (s < 0 || s > CSN + .6) { CES.splice(i, 1); continue; } if (o.team !== BEN && !G.vis[ix(o.x | 0, o.y | 0)]) continue; const [x, y] = iso(o.x, o.y); if (on(x, y)) L.push([o.x + o.y - .6, 5, o, x, y]); }
   for (const u of G.units) { if (u.team !== BEN && !G.vis[ix(u.x | 0, u.y | 0)]) continue; const [ax, ay] = at(u), [x, y] = iso(ax, ay); if (on(x, y)) L.push([ax + ay, 2, u, x, y]); }
+  for (const h of G.hoy || []) { const [x, y] = iso(h.x + 2.5, h.y + 2.5); if (on(x, y)) L.push([h.x + h.y + 5, 6, h, x, y]); }
   L.sort((a, b) => a[0] - b[0]);
   if (QL && z > .6) castAll(c, L, t);
   for (const [, k, o, x, y, i] of L) {
     if (k === 4) { const s = decSpr(o[2], o[3]); if (calm || z < .8 || (o[2] !== 'ot' && o[2] !== 'kamis')) blit(c, s, x, y); else { c.save(); c.transform(1, 0, Math.sin(t * 1.7 + x * .03 + y * .02) * .1, 1, x, y); blit(c, s, 0, 0); c.restore(); } continue; }
     if (k === 5) { drawCeset(c, o, x, y); continue; }
+    if (k === 6) { drawHoyuk(c, o, x, y); continue; }
     if (k === 3) { const g = calm ? .5 : .5 + Math.sin(t * 2.5) * .25; c.strokeStyle = `rgba(255,236,150,${g})`; c.lineWidth = 2.5; c.beginPath(); c.ellipse(x, y, 42, 21, 0, 0, 7); c.stroke(); blit(c, findSpr(o.k), x, y); }
     else if (k === 0) {
       if (ui.hov === i) ell(c, 'rgba(255,240,200,.35)', x, y, 22, 11);
@@ -622,6 +644,7 @@ function drawMini(m, sal = []) {
   c.imageSmoothingEnabled = true; c.drawImage(miniC, 0, 0, w, h); c.setTransform(k, h / (2 * N), -k, h / (2 * N), w / 2, 0);
   for (let i = 0; i < N * N; i++) { const n = G.node[i]; if (n && G.exp[i]) { c.fillStyle = { tree: '#5c6b2c', bush: '#b3263a', wheat: '#ecc25c', stone: '#fff8e4', flint: '#2b2a31', meat: '#8f3b2a' }[n.t]; c.fillRect(i % N, i / N | 0, 1, 1); } }
   c.drawImage(fogC, 0, 0);
+  for (const h of G.hoy || []) { c.fillStyle = '#8a6a3c'; c.beginPath(); c.arc(h.x + 2.5, h.y + 2.5, 2.7, 0, 7); c.fill(); }
   for (const b of G.blds) if (b.team === BEN || G.exp[ix(b.x, b.y)]) { c.fillStyle = G.kl && klan(b.team) ? RENK[b.team][0] : b.team !== BEN ? '#ff4a2c' : '#fff3c8'; c.fillRect(b.x - .4, b.y - .4, b.s + .8, b.s + .8); }
   for (const k of KLAR) if (!k.oldu && gorur(k)) { c.fillStyle = RENK[k.t][0]; c.strokeStyle = '#fff3c8'; c.lineWidth = .9; c.beginPath(); c.arc(k.x + .5, k.y + .5, 3.2 + (k.G.kut && !calm ? 1.6 + Math.sin(performance.now() / 180) * 1.6 : 0), 0, 7); c.fill(); c.stroke(); }
   for (const f of G.finds) if (G.exp[ix(f.x, f.y)]) { c.fillStyle = '#6ff0e0'; c.fillRect(f.x - 1, f.y - 1, 3, 3); }

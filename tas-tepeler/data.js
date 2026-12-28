@@ -132,10 +132,10 @@ const RITES = {
 
 // Kalıcı ata mirası
 const PERKS = {
-  kor: { n: 'Kor taşıyanlar', d: 'Yeni tepeye ateşle varırsın', c: 10, max: 1 },
-  soy: { n: 'Kalabalık soy', d: '+1 başlangıç insanı', c: 6, max: 6 },
+  kor: { n: 'Kor taşıyanlar', d: 'Ocak ve ateşler geceleri yarı odun yakar. Yenilirsen ateşle başlarsın', c: 10, max: 1 },
+  soy: { n: 'Kalabalık soy', d: 'Hemen +1 toplayıcı; yenilirsen o kadar kalabalık başlarsın', c: 6, max: 6 },
   el: { n: 'Usta el', d: 'Toplama +%8', c: 8, max: 99 },
-  azik: { n: 'Yol azığı', d: 'Başlangıçta +100 yiyecek, odun ve +40 taş', c: 5, max: 20 },
+  azik: { n: 'Dolu azık', d: 'Hemen +100 yiyecek, odun ve +40 taş; yenilirsen başlangıçta da', c: 5, max: 20 },
   uc: { n: 'Keskin uç', d: 'Saldırı ve can +%8', c: 8, max: 99 },
   tas: { n: 'Taşın dili', d: 'Dikilitaş maliyeti −%6', c: 9, max: 8 },
   kusak: { n: 'Hızlı kuşak', d: 'Yetiştirme ve araştırma +%8', c: 7, max: 12 },
@@ -168,7 +168,7 @@ const LORE = [
   ['Göbeklitepe', 'Yaklaşık MÖ 9600–8200 arasında kullanıldı. Kazıları 1995’te Klaus Schmidt başlattı, 2018’de UNESCO Dünya Mirası listesine girdi. Yapıldığı sırada yerleşik tarım henüz yoktu.'],
   ['T biçimli dikilitaşlar', 'Çoğu araştırmacı bunları soyutlanmış insan figürleri sayar: bazılarında kol, el ve kemer kabartması var. D yapısının ortasındaki iki taş yaklaşık 5,5 metre boyunda.'],
   ['Kazınmış hayvanlar', 'Tilki, yılan, yaban domuzu, turna, akbaba, akrep, yaban öküzü, örümcek ve ördek kabartmaları gerçekten bulundu. Akbaba ve akrep 43 numaralı dikilitaşta yan yana durur.'],
-  ['Tapınağı gömmek', 'Schmidt yapıların bilerek doldurulduğunu düşünüyordu. Yeni çalışmalar yamaçtan kayan toprağın da payı olduğunu öne sürüyor; tartışma sürüyor. Oyundaki göç mekaniği ilk görüşten esinlendi.'],
+  ['Tapınağı gömmek', 'Schmidt yapıların bilerek doldurulduğunu düşünüyordu. Yeni çalışmalar yamaçtan kayan toprağın da payı olduğunu öne sürüyor; tartışma sürüyor. Oyunda çemberi gömüp aynı vadide yenisini kurabilmen ilk görüşten esinlendi.'],
   ['Siyez', 'Evcil siyez buğdayının genetik olarak en yakın yabani akrabaları, Göbeklitepe’ye yakın Karacadağ çevresinde bulundu.'],
   ['Mayalanma', 'Göbeklitepe’deki büyük taş teknelerin bira benzeri bir içecek için kullanılmış olabileceği öne sürüldü. Kanıt kesin değil.'],
   ['Ekmek', 'Bilinen en eski ekmek kırıntıları Ürdün’deki Shubayqa 1’den, yaklaşık 14.400 yıl öncesinden: tarımdan binlerce yıl eski. Yabani tahıl öğütülüp yassı ekmek yapılmıştı.'],
@@ -207,7 +207,7 @@ const FINDS = {
 const ACH = {
   ates: { n: 'İlk kıvılcım', d: 'Ateşi yak', p: 1, t: () => G.lit },
   dost: { n: 'İlk dost', d: 'Bir köpeğin olsun', p: 1, t: () => cntU('kopek') > 0 },
-  tas: { n: 'Taş ayağa kalkar', d: 'İlk dikilitaşı dik', p: 1, t: () => pillars() > 0 },
+  tas: { n: 'Taş ayağa kalkar', d: 'İlk dikilitaşı dik', p: 1, t: () => dikili() > 0 },
   kasif: { n: 'Kâşif', d: 'Bir yerleşimde 5 yer keşfet', p: 2, t: () => G.st.finds >= 5 },
   kis: { n: 'Kışı atlattık', d: 'İlk kışın sonunu gör', p: 2, t: () => dayN() >= 5 },
   yirmi: { n: 'Köy olduk', d: '25 kişilik klan', p: 1, t: () => pop() >= 25 },
@@ -223,13 +223,13 @@ const ACH = {
   altin: { n: 'Altın çağ', d: 'İlk altın çağ basamağına çık', p: 5, t: () => (G.alt || 0) > 0 },
   cember: { n: 'Tam çember', d: 'On iki dikilitaşı dik', p: 4, t: () => pillars() >= 12 },
   on: { n: 'On gün', d: 'Bir yerleşimde 10. güne ulaş', p: 2, t: () => dayN() >= 10 },
-  goc: { n: 'Göç yolu', d: 'Tapınağı göm ve göç et', p: 2, t: () => G.run >= 1 },
+  goc: { n: 'Toprağın altında', d: 'Tamamladığın tapınağı göm', p: 2, t: () => G.run >= 1 },
   kervan: { n: 'Obsidyen yolu', d: 'Beş kervanı komşu vadilere ulaştır', p: 2, t: () => G.w.tic >= 5 },
   ittifak: { n: 'Aynı ateşin başında', d: 'Bir komşuyla ittifak kur', p: 3, t: () => G.w.c.some((c, i) => i !== G.site && c.al) },
   akin: { n: 'Uzak davullar', d: 'Komşu vadiye yaptığın bir akını kazan', p: 2, t: () => G.w.zafer > 0 },
-  yedi: { n: 'Yedi tepe', d: 'Yedi kez göç et', p: 10, t: () => G.run >= 7 },
+  yedi: { n: 'Yedi tepe', d: 'Yedi tapınak göm', p: 10, t: () => G.run >= 7 },
 };
 
 // Sürüm: index.html içindeki ?v= değerleriyle aynı olmalı
-const VER = '0.22.0-beta';
+const VER = '0.23.0-beta';
 const REPO = 'https://github.com/cinnetcrash/gobektepe-tarihsel-strateji-oyunu';

@@ -101,7 +101,7 @@ function gzSu(c, t) {   // iki yönden kayan ışıltılı dalga; yalnız görü
 }
 // ---- giriş tablosu: çizilmiş sahne (saydam gökyüzü) + canlı ateş, duman ve kıvılcım ----
 const TABLO = new Image(); let tabloVar = false; TABLO.onload = () => { tabloVar = true; }; TABLO.src = 'gorsel/baslik.webp?v=' + VER;
-const tabloYer = (w, h) => { const d = (w / DPR > 700 ? 40 : 136) * DPR, k = Math.max(w / 2400, (h - d) * .86 / 1350); return [k, (w - 2400 * k) / 2, h - d - 1350 * k]; };   // altta düğmelere yer kalır
+const tabloYer = (w, h) => { const d = (h / DPR < 481 ? 60 : w / DPR > 700 ? 104 : 196) * DPR, k = Math.max(w / 2400, (h - d) * .86 / 1350); return [k, (w - 2400 * k) / 2, h - d - 1350 * k]; };   // altta düğmelere yer kalır
 function gzTablo(c, w, h, t) {
   const [k, x0, y0] = tabloYer(w, h);
   if (cvYeni(c.canvas, w, h)) { const o = titC.getContext('2d'), uf = y0 + 330 * k, sx = Math.min(w * .82, x0 + 1750 * k), g = o.createLinearGradient(0, 0, 0, uf); for (const [a, b] of [[0, '#1c1436'], [.35, '#4a2350'], [.65, '#a2404a'], [.85, '#e57a45'], [1, '#ffc27a']]) g.addColorStop(a, b); o.fillStyle = g; o.fillRect(0, 0, w, h);
