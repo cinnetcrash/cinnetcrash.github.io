@@ -1,5 +1,5 @@
 'use strict';
-// Canlı maç: klan savaşı 2-4 kişiyle, bağlantıyla. Oyunu kuranın bilgisayarı yürütür; Supabase yalnız mesaj taşır.
+// Canlı maç: klan savaşı 2-8 kişiyle, bağlantıyla. Oyunu kuranın bilgisayarı yürütür; Supabase yalnız mesaj taşır.
 // Misafirin bilgisayarı kural işletmez: emirlerini kurana yollar, gelen değişiklikleri çizer.
 const MAC_AC = !!(SUNUCU.url && SUNUCU.anahtar && typeof WebSocket !== 'undefined');
 const mac = { kur: 0, misafir: 0, oda: '', id: '', hat: null, koltuk: [], n: 0, var: 0, son: 0, e: [], h: 1, p: 0, tur: 0, hits: 0, oks: 0 };
@@ -99,7 +99,7 @@ function macYokla() {
   for (const k of mac.koltuk) { const o = G.kl && G.kl[k.t]; if (!o || !k.id || k.kur || o.kop || now - k.son < 10000) continue; o.kop = 1; o.bot = 1; o.G.bt.nx = G.t + 90; if (!o.oldu) duyur(() => [`${o.ad} bağlantısı koptu. Dönene kadar klanı bilgisayar sürdürüyor.`, 0]); }
 }
 function macBasla() {   // savaş kurulduktan sonra: oturanlara tam durum gider
-  mac.oyun = 1; mac.n = 0; mac.e = []; macSifir(); const now = Date.now(); for (const k of mac.koltuk) { const o = G.kl[k.t]; if (k.kur || !k.id) continue; o.uz = 1; o.kop = 0; o.bot = 0; k.son = now; k.tam = now; } odaYay(); for (const k of mac.koltuk) if (k.id && !k.kur) macTam(k);
+  mac.oyun = 1; mac.n = 0; mac.e = []; macSifir(); const now = Date.now(); for (const k of mac.koltuk) { const o = G.kl[k.t]; if (k.kur || !k.id) continue; o.uz = 1; o.kop = 0; o.bot = 0; k.son = now; k.tam = now; } odaYay(); const L = mac.koltuk.filter(k => k.id && !k.kur); if (L.length) macYolla({ t: 'tam', kim: Object.fromEntries(L.map(k => [k.id, k.t])), n: mac.n, z: savasYaz(1) });   // hepsine tek mesaj
 }
 function macDevam(m) {   // kayıttan dönen kuran aynı odayı açar; herkes dönene kadar klanlar bilgisayarda
   macOdaAc(KLAR.map(k => { const q = m.k.find(q => q[0] === k.t); return { t: k.t, ad: k.ad, tk: TAKIM[k.t], kur: k.t === YER, id: q ? q[1] : '', son: 0 }; }), m.oda); mac.oyun = 1; mac.n = 0; macSifir(); for (const k of KLAR) if (k.uz && !k.oldu) { k.kop = 1; k.bot = 1; }
@@ -124,7 +124,7 @@ function macFark() {
 function macNabiz() {
   const sn = Date.now(); if (sn - (mac.nb || 0) < 180) return; mac.nb = sn;   // takılmadan sonra biriken vuruşlar atılır
   mac.tur++; if (mac.kur) { if (mac.tur % 4 === 0) macYokla(); if (!mac.oyun || !G.kl || !mac.hat) return; if (mac.koltuk.some(k => k.id && !k.kur && Date.now() - k.son < 10000) && mac.hat.ok) macYolla(macFark()); else mac.e = []; return; }
-  if (!mac.misafir) return; if (mac.tur % 8 === 0 && mac.hat.ok) macYolla(mac.var ? { t: 'n', id: mac.id } : { t: 'gel', id: mac.id, ver: VER }); if (mac.son && Date.now() - mac.son > 6000) { mac.son = 0; MACUI.bekle('kopuk'); }
+  if (!mac.misafir) return; if (mac.tur % (mac.var && KLAR.length > 4 ? 14 : 8) === 0 && mac.hat.ok) macYolla(mac.var ? { t: 'n', id: mac.id } : { t: 'gel', id: mac.id, ver: VER }); if (mac.son && Date.now() - mac.son > 6000) { mac.son = 0; MACUI.bekle('kopuk'); }
 }
 // olaylar: dünyadakiler herkese, klanın kendi işleri yalnız sahibine
 const HERKES = { die: 1, night: 1, day: 1 }, SAHIP = { built: 1, born: 1, tech: 1, pend: 1, loot: 1, hung: 1, susuz: 1, mut: 1, find: 1, say: 1, kac: 1, alarm: 1, drop: 1, in: 1 };
@@ -140,10 +140,9 @@ function macKatil(oda) { macKapat(); mac.misafir = 1; mac.oda = oda; mac.id = ma
 function misAl(m) {
   if (!m || !mac.misafir) return; if (m.t === 'oda') return MACUI.oda(m); if (m.t === 'yok' && m.kime === mac.id) return MACUI.yok(m.neden);
   if (m.t === 'kapandi') { mac.var = 0; mac.son = 0; return MACUI.bekle('kapandi'); }
-  if (m.t === 'tam' && m.kime === mac.id) { const j = temizle(m.z); if (!G_KOL.includes(m.yer)) return; j.yer = m.yer; j.units = j.units.filter(u => Object.hasOwn(U, u.k)); j.blds = j.blds.filter(b => Object.hasOwn(B, b.k)); const once = !!(G && G.kl && mac.yuk); savasOku(JSON.stringify(j)); mac.n = m.n; mac.var = 1; mac.yuk = 1; mac.son = Date.now(); return MACUI.basla(once); }
+  if (m.t === 'tam' && (m.kime === mac.id || m.kim && Object.hasOwn(m.kim, mac.id))) { const j = temizle(m.z), y = m.kim ? m.kim[mac.id] : m.yer; if (!TKM.includes(y)) return; j.yer = y; j.units = j.units.filter(u => Object.hasOwn(U, u.k)); j.blds = j.blds.filter(b => Object.hasOwn(B, b.k)); const once = !!(G && G.kl && mac.yuk); savasOku(JSON.stringify(j)); mac.n = m.n; mac.var = 1; mac.yuk = 1; mac.son = Date.now(); return MACUI.basla(once); }
   if (m.t === 'f' && mac.var) { if (m.n <= mac.n) return; mac.son = Date.now(); if (m.n !== mac.n + 1) { mac.var = 0; return macYolla({ t: 'gel', id: mac.id, ver: VER }); } mac.n = m.n; macUygula(m); MACUI.geldi(m); }
 }
-const G_KOL = [0, 3, 4, 5];
 function macUygula(f) {
   const E = (f.e || []).filter(e => e[0] === -1 || e[0] === YER), oynat = e => { try { let [, t, x] = e; if (x && typeof x === 'object' && x.i) { const o = G.by.get(x.i); x = t === 'drop' || !o ? { ...x, id: x.i } : o; } MACUI.olay(t, x); } catch (h) { console.warn('olay', e, h); } };
   E.filter(e => e[1] === 'die' || e[1] === 'fx' || e[1] === 'hit').forEach(oynat); let yol = 0; const ad = Math.max(2, Math.round(5 * f.h) + 1);

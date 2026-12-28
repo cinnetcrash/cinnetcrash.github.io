@@ -23,8 +23,8 @@ const FW = 512, FH = 256; let fogW, fogWX, fogIm, fogL, fogU, PATHS = new WeakMa
 // ---- zemin ----
 // düz çizilmiş zemini yükseltiye göre yukarı iter; öndeki satır arkadakini örter
 function warpGround() {
-  const w = ground.width, h = ground.height, c = ground.getContext('2d'), C = 16, gw = w / C + 1, gh = h / C + 1, g = new Float32Array(gw * gh); c.setTransform(1, 0, 0, 1, 0, 0);
-  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { const p = (i * C - N * TW) / TW, q = j * C / TH; g[j * gw + i] = hgt((p + q) / 2, (q - p) / 2); }
+  const w = ground.width, h = ground.height, c = ground.getContext('2d'), C = 16, olc = w / (2 * N * TW), gw = w / C + 1, gh = h / C + 1, g = new Float32Array(gw * gh); c.setTransform(1, 0, 0, 1, 0, 0);
+  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { const p = (i * C / olc - N * TW) / TW, q = j * C / olc / TH; g[j * gw + i] = hgt((p + q) / 2, (q - p) / 2) * olc; }
   for (let i0 = 0; i0 < gw - 1; i0 += 40) {   // dikey şeritler hâlinde: büyük haritada bellek taşmasın
     const ni = Math.min(40, gw - 1 - i0), sw = ni * C, a = c.getImageData(i0 * C, 0, sw, h), out = c.createImageData(sw, h), S = new Uint32Array(a.data.buffer), O = new Uint32Array(out.data.buffer), top = new Int16Array(sw).fill(h);
     for (let y = h - 1; y >= 0; y--) { const j = y / C | 0, v = y / C - j; for (let i = 0; i < ni; i++) { const k = j * gw + i + i0, l = g[k] * (1 - v) + g[k + gw] * v, r = g[k + 1] * (1 - v) + g[k + gw + 1] * v; for (let n = 0; n < C; n++) { const x = i * C + n, d = Math.max(0, y - (l + (r - l) * n / C) + .5 | 0); if (d >= top[x]) continue; const s = S[y * sw + x]; for (let e = d; e < top[x]; e++) O[e * sw + x] = s; top[x] = d; } } }
@@ -68,7 +68,8 @@ function buildGround() {
   }
   lx.putImageData(im, 0, 0);
   if (ground) ground.width = ground.height = 0;   // eski zeminin belleğini hemen bırak
-  ground = mk(N * TW * 2, N * TH * 2); const c = ground.getContext('2d'); c.save(); c.translate(N * TW, 0); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+  const gen = Math.min(5760, N * TW * 2); ground = mk(gen, gen / 2); const c = ground.getContext('2d'); c.scale(gen / (N * TW * 2), gen / (N * TW * 2)); c.save();   // telefonların tuval sınırı 16 milyon piksel: büyük vadide zemin küçük çizilip büyütülür
+  c.translate(N * TW, 0); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
   c.transform(TW / R, TH / R, -TW / R, TH / R, 0, 0); c.drawImage(lo, 0, 0); c.restore(); c.translate(N * TW, 0);
   const r = rng(G.seed + 5);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -293,14 +294,14 @@ const KBOYA = new WeakMap(); let KT = -1;   // KT: o an çizilen yapının klan�
 const seritAd = k => k === 'kulube' ? 'ev' + evK(gOf(KT).age) : B[k].kad ? k + kad(gOf(KT).age) : k;
 function klanSpr(s, t, ad) {
   const S = SERIT[ad]; if (!G.kl || !klan(t) || !s || !S) return s; let m = KBOYA.get(s); if (!m) KBOYA.set(s, m = {}); if (m[t]) return m[t];
-  const R = [1, 3, 5].map(i => parseInt(RENK[t][0].slice(i, i + 2), 16)), bez = ad.startsWith('kule'), boya = c => {
+  const kn = t === 8 ? [66, 44, 32] : [246, 232, 200], R = [1, 3, 5].map(i => parseInt(RENK[t][0].slice(i, i + 2), 16)), bez = ad.startsWith('kule'), boya = c => {
     const o = mk(c.width, c.height), x = o.getContext('2d'), q = mk(c.width, c.height), y = q.getContext('2d'), z = c.width / s.w; x.drawImage(c, 0, 0); y.scale(z, z); y.translate(s.ox, s.oy);
     const yol = (L, h) => { y.lineWidth = h; y.beginPath(); if (L[1] === 'y') y.ellipse(L[2], L[3], L[4], L[5], 0, L[6] || 0, L[7] || Math.PI); else { y.moveTo(L[1], L[2]); y.lineTo(L[3], L[4]); y.lineTo(L[5], L[6]); } y.stroke(); };
     for (const L of S) { y.strokeStyle = '#00f'; yol(L, L[0] + 1.6); y.strokeStyle = '#f00'; yol(L, L[0]); }   // kırmızı: kuşak, mavi: açık renk kenarı
     const im = x.getImageData(0, 0, o.width, o.height), d = im.data, e = y.getImageData(0, 0, o.width, o.height).data;
     for (let i = 0; i < d.length; i += 4) {
       if (d[i + 3] < 120) continue; const kz = bez && d[i] > 70 && d[i] > d[i + 1] * 2.1 && d[i] > d[i + 2] * 2, k = kz ? 1 : e[i + 3] / 255; if (k < .02) continue; const ic = kz ? 1 : e[i] / Math.max(1, e[i] + e[i + 2]), v = kz ? d[i] / 170 : .26 + (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / 205;
-      for (let j = 0; j < 3; j++) d[i + j] += (Math.min(255, (R[j] * ic + [246, 232, 200][j] * (1 - ic)) * v) - d[i + j]) * k * .94;
+      for (let j = 0; j < 3; j++) d[i + j] += (Math.min(255, (R[j] * ic + kn[j] * (1 - ic)) * v) - d[i + j]) * k * .94;
     }
     x.putImageData(im, 0, 0); return o; };
   return m[t] = { ...s, c: boya(s.c), l: boya(s.l) };
@@ -527,7 +528,7 @@ function draw(ui) {
   c.setTransform(DPR, 0, 0, DPR, 0, 0); c.fillStyle = '#2c1612'; c.fillRect(0, 0, W, H);
   far = z * DPR <= 1;
   const base = () => c.setTransform(DPR * z, 0, 0, DPR * z, DPR * (W / 2 - cam.x * z), DPR * (H / 2 - cam.y * z));
-  base(); c.drawImage(ground, -N * TW, 0);
+  base(); c.drawImage(ground, -N * TW, 0, 2 * N * TW, 2 * N * TH);
   const se = (dayN() - 1) % 4, tint = ['rgba(120,170,60,.1)', '', 'rgba(200,110,30,.16)', gzHazir ? 'rgba(236,242,250,.72)' : 'rgba(238,243,248,.5)'][se]; if (tint) poly(c, tint, 0, 0, N * TW, N * TH, 0, 2 * N * TH, -N * TW, N * TH);
   const vx0 = cam.x - W / 2 / z - 90, vx1 = cam.x + W / 2 / z + 90, vy0 = cam.y - H / 2 / z - 60, vy1 = cam.y + H / 2 / z + 110, on = (x, y) => x > vx0 && x < vx1 && y > vy0 && y < vy1;
   if (QL && !far && waterP && gzVar('dalga')) gzSu(c, t); else if (QL > 1 && !far && waterP) { if (!wavP) wavP = c.createPattern(waveTile(), 'repeat'); for (const [k, vx, vy, a] of [[1, 9, 3, .5], [1.7, -6, 4, .32]]) { const m = new DOMMatrix([k / 2, 0, 0, k / 4, calm ? 0 : t * vx, calm ? 0 : t * vy]); wavP.setTransform(m); c.globalAlpha = a; c.fillStyle = wavP; c.fill(waterP); } c.globalAlpha = 1; }

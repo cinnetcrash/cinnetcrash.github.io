@@ -42,7 +42,7 @@ function gzBirim(u, t) {
   else if (dt >= 0 && dt < .42) { h = 'vur'; n = 1 + (dt / .14 | 0); } else if (u.act && u.st === 'attack') h = 'vur';
   if (u.k === 'insan' && (h === 'dur' || h === 'yuru') && (u.ca > 1 || u.cr === 'su' && u.act)) { const y = yukR(u); if (GS.has(`yuk/${y}/${yk}`)) yk2 = y; }
   const kr = G.kl && klan(u.team) ? u.team + 1 : 0, K = `${ad}/${h}${n}/${yk}` + (yk2 && '+' + yk2) + (kr ? '~' + kr : ''); let s = UF.get(K); if (s) { s.t = t; return s; }
-  if (UF.size > UMAX) { const L = [...UF].sort((p, q) => p[1].t - q[1].t); for (let i = 0; i < L.length / 3; i++) UF.delete(L[i][0]); }
+  if (UF.size > (KLAR.length > 4 ? UMAX * 3 : UMAX)) { const L = [...UF].sort((p, q) => p[1].t - q[1].t); for (let i = 0; i < L.length / 3; i++) UF.delete(L[i][0]); }
   s = yk2 ? gzYuklu(`${ad}/${h}${n}/${yk}`, `yuk/${yk2}/${yk}`, yk > 1) : gzKes(`${ad}/${h}${n}/${yk}`); if (kr) gzBoya(s.c, RENK[u.team][0]); s = gzKenar(s); s.t = t; UF.set(K, s); return s;
 }
 // klan rengi: kumaştaki kırmızılar ve yeşiller klanın rengine döner, ışık gölge aynı kalır

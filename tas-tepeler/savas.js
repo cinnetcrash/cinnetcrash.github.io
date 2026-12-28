@@ -1,7 +1,7 @@
 'use strict';
-// Klan savaşı: aynı vadide 2-4 klan. Harita, birimler ve zaman ortaktır (O); her klanın kendi G nesnesi O'dan türer.
+// Klan savaşı: aynı vadide 2-8 klan. Harita, birimler ve zaman ortaktır (O); her klanın kendi G nesnesi O'dan türer.
 // gec(t) motoru t klanının gözüne geçirir. Dinlenme hâlinde bağlam hep YER'dir: ekrana bakan klan.
-const TKM = [0, 3, 4, 5], RENK = { 0: ['#d8432b', 'Kırmızı'], 3: ['#2f86dc', 'Mavi'], 4: ['#3aa655', 'Yeşil'], 5: ['#a557d6', 'Mor'] };
+const TKM = [0, 3, 4, 5, 6, 7, 8, 9], RENK = { 0: ['#d8432b', 'Kırmızı'], 3: ['#2f86dc', 'Mavi'], 4: ['#3aa655', 'Yeşil'], 5: ['#a557d6', 'Mor'], 6: ['#f4c31c', 'Sarı'], 7: ['#22d0c6', 'Turkuaz'], 8: ['#f6f4ee', 'Beyaz'], 9: ['#ff7fc0', 'Pembe'] };
 const ZOR = [
   { n: 'Kolay', d: 'Yavaş toplar, küçük birliklerle geç saldırır', hiz: .75, ara: 2, isci: 16, as: .45, en: 14, ilk: 960, sik: 480, az: 4 },
   { n: 'Orta', d: 'Senin gibi toplar, on dakikadan sonra saldırır', hiz: 1, ara: 1, isci: 24, as: .85, en: 28, ilk: 660, sik: 330, az: 6 },
@@ -18,7 +18,7 @@ function gec(t) {
 }
 function ile(t, f) { if (t === BEN) return f(); const e = BEN; gec(t); try { return f(); } finally { gec(e); } }
 // tek kişilik oyuna dönerken
-function savasKapat() { BEN = YER = 0; KLAR = []; TAKIM = [0, 0, 0, 0, 0, 0]; TEH = []; if (PF && !(RC && RC.tek)) { RC = new Uint8Array(N * N); RC.tek = 1; } }
+function savasKapat() { BEN = YER = 0; KLAR = []; TAKIM = new Array(10).fill(0); TEH = []; if (PF && !(RC && RC.tek)) { RC = new Uint8Array(N * N); RC.tek = 1; } }
 
 const SAYI = ['t', 'id', 'nt', 'bitti'];     // ortak sayılar: klan nesnesinden yazılınca tabana gider
 function ortak(o) { const p = {}; for (const k of SAYI) { p[k] = o[k]; Object.defineProperty(o, k, { get: () => p[k], set: v => { p[k] = v; }, enumerable: true }); } return o; }
@@ -27,11 +27,18 @@ const klanAlan = () => ({
   tech: {}, tot: [], pend: null, perks: {}, her: 0, q: 0, gq: null, buff: 0, auto: true, inc: { food: 0, wood: 0, stone: 0, flint: 0, faith: 0 }, got: { food: 0, wood: 0, stone: 0, flint: 0, faith: 0 },
   st: { kill: 0, lost: 0, camps: 0, raids: 0, finds: 0 }, w: { c: [], e: [], n: 1, tic: 0, zafer: 0, onceki: 0 }, kut: 0, bt: { nx: 0, hed: -1, n0: 0, kuy: [], s: 0 },
 });
-function yerler(n) { const a = Math.round(N * .225), b = N - a - 1, L = [[a, a], [b, b], [b, a], [a, b]], r = Math.random() * 4 | 0; const D = r & 1 ? [L[2], L[3], L[0], L[1]] : L; const S = D.slice(0, n); for (let i = S.length - 1; i; i--) { const j = Math.random() * (i + 1) | 0; [S[i], S[j]] = [S[j], S[i]]; } return S; }
+// başlangıç yerleri vadiyi halka gibi dolaşır; aynı takımdakiler yan yana düşer
+function yerler(n, tk) {
+  const kar = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }, a = Math.round(N * .225), b = N - a - 1, r = Math.random() * 4 | 0, bas = Math.random() * 8 | 0, o = N >> 1, u = Math.round(N * .36), k = Math.round(N * .147), y = Math.round(N * .19), d = Math.round(N * .335);
+  // beşten sonra altı ya da sekiz yer; ırmak ortadan geçtiği için hiçbiri orta çizgiye düşmez
+  const H = n > 6 ? [[-k, -u], [k, -u], [u, -k], [u, k], [k, u], [-k, u], [-u, k], [-u, -k]].map(p => p.map(v => o + v)) : n > 4 ? [[-y, -d], [y, -d], [u, 0], [y, d], [-y, d], [-u, 0]].map(p => p.map(v => o + v)) : [[a, a], [b, a], [b, b], [a, b]], m = H.length, L = n === 2 ? [H[r], H[(r + 2) % 4]] : H.map((_, i) => H[(i + (m > 4 ? bas : r)) % m]).slice(0, n);
+  const sira = kar(tk.map((_, i) => i)); if (new Set(tk).size < n) { const T = kar([...new Set(tk)]); sira.sort((x, y) => T.indexOf(tk[x]) - T.indexOf(tk[y])); }
+  const out = []; sira.forEach((k, i) => { out[k] = L[i]; }); return out;
+}
 
 // cfg: { site, kl: [{ ad, bot, zor, tk }] }; ilk klan 0 numaralı takımdır
 function yeniSavas(cfg) {
-  setN(BOY); savasKapat(); const seed = (Math.random() * 1e9) | 0, n = cfg.kl.length; OCAK = yerler(n); TAKIM = [0, -1, -2, 0, 0, 0]; cfg.kl.forEach((c, i) => { TAKIM[TKM[i]] = c.tk; });
+  setN(savasBoy(cfg.kl.length)); savasKapat(); const seed = (Math.random() * 1e9) | 0, n = cfg.kl.length; OCAK = yerler(n, cfg.kl.map(c => c.tk)); TAKIM = [0, -1, -2, 0, 0, 0, 0, 0, 0, 0]; cfg.kl.forEach((c, i) => { TAKIM[TKM[i]] = c.tk; });
   const o = { v: 1, n: N, hv: 2, kv: 1, gk: 0, seed, site: cfg.site, run: 0, t: DAY * .07, id: 1, nt: false, bitti: 0, dif: 1, ach: {}, best: { day: 0, pil: 0, runs: 0 }, units: [], blds: [], by: new Map(), occ: new Int32Array(N * N), blk: new Uint8Array(N * N), fords: [], finds: [], camp: null, raidT: 1e9, raidN: 0, campLv: 0, campT: 0, evT: 1e9, over: false, kl: {} };
   G = o; genMap(seed, cfg.site); for (let i = 0; i < N * N; i++) setBlk(i); suBak(); for (const [x, y] of OCAK) carve(x, y + 3, MX, MX); buildHeight(); ortak(o);
   cfg.kl.forEach((c, i) => klanKur(o, { t: TKM[i], ad: c.ad, bot: c.bot ? 1 : 0, zor: c.zor === undefined ? 1 : c.zor, oldu: 0, x: OCAK[i][0], y: OCAK[i][1] }, klanAlan()));
@@ -49,13 +56,13 @@ function ilkBag(t) { const k = KLAR.find(k => k.t === t); BEN = YER = t; G = k.G
 function tickSavas(dt) {
   if (G.bitti) return; if (mac.misafir) return macTick(dt); G.t += dt; tickN++; const wasDark = G.nt, KO = new Map(), DG = []; for (const k of KLAR) KO.set(k.t, []);
   for (const u of G.units) { u.px = u.x; u.py = u.y; (KO.get(u.team) || DG).push(u); }
-  KLAR.forEach((k, i) => {
-    if (k.oldu) return; gec(k.t); budget = 9; const ofs = tickN + i * 2;
+  const s = KLAR.length > 4 ? 5 : 10; KLAR.forEach((k, i) => {   // ağır işler klanlara bölüştürülür, aynı adıma yığılmaz
+    if (k.oldu) return; gec(k.t); budget = 9; const ofs = tickN + i * (s / 5);
     ocakYak(dt); for (const b of [...G.blds]) if (b.team === BEN) tickBld(b, dt);
     for (const u of KO.get(k.t)) if (u.hp > 0 && u.inb === undefined) { tickUnit(u, dt); if (u.k === 'saman') gain('faith', .08 * M.faith * dt); }
-    if (ofs % 8 === 0) reveal(); if ((tickN + i * 10) % 40 === 0) flood(); if ((tickN + i * 20) % 80 === 0) sikisan();
-    if (ofs % 10 === 0) { tehdit(); checkFinds(); } if (tickN % 40 === 0) korkanCikar(); if (tickN % 120 === 0) grow(i === 0);
-    if (k.bot) { if (G.bt.kuy.length) yolla(); if ((tickN + i * 10) % (40 * ZOR[k.zor].ara) === 0) botDusun(k); }
+    if (ofs % 8 === 0) reveal(); if ((tickN + i * s) % 40 === 0) flood(); if ((tickN + i * s * 2) % 80 === 0) sikisan();
+    if (ofs % 10 === 0) { tehdit(); checkFinds(); } if ((tickN + i * s) % 40 === 0) korkanCikar(); if ((tickN + i * s) % 120 === 0) grow(i === 0);
+    if (k.bot) { if (G.bt.kuy.length) yolla(); if ((tickN + i * s) % (40 * ZOR[k.zor].ara) === 0) botDusun(k); }
     if (tickN % 20 === 0) { saniyelik(); cember(k); }
   });
   gec(YER); budget = 10; for (const u of DG) if (u.hp > 0) tickUnit(u, dt); separate();
@@ -143,7 +150,7 @@ function savasYaz(tam) {
   });
 }
 function savasOku(str) {
-  const j = JSON.parse(str); if (j.s !== 1 || j.n !== BOY || !SITES[j.site] || !Array.isArray(j.kl) || j.kl.length < 2) throw new Error('savaş kaydı bozuk');
+  const j = JSON.parse(str); if (j.s !== 1 || !SITES[j.site] || !Array.isArray(j.kl) || j.kl.length < 2 || j.kl.length > 8 || j.n !== savasBoy(j.kl.length)) throw new Error('savaş kaydı bozuk');
   setN(j.n); savasKapat(); OCAK = j.ocak; TAKIM = j.takim;
   const o = { v: 1, n: N, hv: 2, kv: 1, gk: 0, seed: j.seed, site: j.site, run: 0, t: j.t, id: j.id, nt: j.nt, bitti: j.bitti, dif: 1, ach: {}, best: { day: 0, pil: 0, runs: 0 }, units: j.units, blds: j.blds, by: new Map(), occ: new Int32Array(N * N), blk: new Uint8Array(N * N), node: new Array(N * N).fill(null), fords: j.fords, finds: j.finds, camp: null, raidT: 1e9, raidN: 0, campLv: 0, campT: 0, evT: 1e9, over: false, kl: {} };
   G = o; o.ter = genTerrain(o.seed, o.site, 2); for (const k of o.fords) o.ter[k] = 4; for (const [i, t, a, m, x] of j.nodes) if (NODE[t]) o.node[i] = { t, a: Math.max(1, a), m, ...(x ? { e: x } : {}) };

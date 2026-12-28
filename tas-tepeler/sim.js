@@ -30,7 +30,7 @@ function noise(seed, sc) {
 let HX = N >> 1, HY = N >> 1, KB = 1, PF, RC;
 // BEN: kuralların şu an kimin gözünden işlediği. Tek kişilik oyunda hep 0'dır; klan savaşında savas.js değiştirir.
 // Takımlar: 0, 3, 4, 5 klanlar; 1 akıncılar; 2 hayvanlar. MX: haritanın ortası, OCAK: bütün ocakların yeri
-let BEN = 0, MX = N >> 1, OCAK = [[MX, MX]], TAKIM = [0, 0, 0, 0, 0, 0];
+let BEN = 0, MX = N >> 1, OCAK = [[MX, MX]], TAKIM = new Array(10).fill(0);
 const klan = t => t === 0 || t > 2, dost = (a, b) => a === b || (klan(a) && klan(b) && TAKIM[a] === TAKIM[b]);
 const enOcak = (x, y) => { let b = 1e9; for (const [a, c] of OCAK) b = Math.min(b, Math.hypot(x - a, y - c)); return b; };
 function setN(n) {
@@ -84,7 +84,7 @@ const HMAX = 148; let HG = null, FLAT = false;
 const hgt = (x, y) => { if (!HG || FLAT) return 0; x = clamp(x, 0, N - .001); y = clamp(y, 0, N - .001); const i = x | 0, j = y | 0, u = x - i, v = y - j, k = j * (N + 1) + i; return (HG[k] * (1 - u) + HG[k + 1] * u) * (1 - v) + (HG[k + N + 1] * (1 - u) + HG[k + N + 2] * u) * v; };
 function buildHeight() {
   const M1 = N + 1, a = noise(G.seed + 31, 10), b = noise(G.seed + 32, 4.5), sm = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); }, D = new Float32Array(M1 * M1).fill(99), h = new Float32Array(M1 * M1), q = rng(G.seed + 33), T = [];
-  for (let i = 0; i < (KB > 1 ? 10 : 5); i++) { const g = q() * 6.283, d = 15 + q() * (KB > 1 ? 24 : 12); T.push([MX + Math.cos(g) * d, MX + Math.sin(g) * d, 4 + q() * 2.5, .4 + q() * .35]); }   // belirgin tepeler
+  for (let i = 0; i < (N > 90 ? 10 * (N / 90) ** 2 | 0 : KB > 1 ? 10 : 5); i++) { const g = q() * 6.283, d = 15 + q() * (N > 90 ? N * .43 - 15 : KB > 1 ? 24 : 12); T.push([MX + Math.cos(g) * d, MX + Math.sin(g) * d, 4 + q() * 2.5, .4 + q() * .35]); }   // belirgin tepeler
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const t = G.ter[ix(x, y)]; if (t >= 3) for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const k = (y + j) * M1 + x + i; D[k] = Math.min(D[k], t === 5 ? 1.4 : 0); } }
   for (const s of [1, -1]) for (let q = 0; q < M1 * M1; q++) { const k = s > 0 ? q : M1 * M1 - 1 - q, x = k % M1, y = k / M1 | 0; for (const [i, j, w] of [[1, 0, 1], [0, 1, 1], [1, 1, 1.41], [-1, 1, 1.41]]) { const X = x - i * s, Y = y - j * s; if (X >= 0 && Y >= 0 && X < M1 && Y < M1) D[k] = Math.min(D[k], D[Y * M1 + X] + w); } }
   for (let y = 0; y < M1; y++) for (let x = 0; x < M1; x++) {
@@ -108,7 +108,7 @@ function genMap(seed, site) {
   // başlangıç çevresi her zaman oynanabilir olsun
   for ([cx, cy] of OCAK) { clump(...ring(6, 7.5), 'bush', 9, 2.4); clump(...ring(7, 9), 'tree', 16, 3); clump(...ring(7, 9), 'tree', 14, 3);
   clump(...ring(7, 8.5), 'flint', 6, 1.8); clump(...ring(8, 10), 'stone', 9, 2); clump(...ring(7, 10), 'wheat', 14, 3); if (OCAK.length > 1) { clump(...ring(8, 10.5), 'elma', 5, 1.8); clump(...ring(12, 14), 'stone', 8, 2); clump(...ring(11, 14), 'bush', 7, 2.2); } } [cx, cy] = [MX, MX];
-  const uz = KB > 1 ? 41 : 30, ck = KB * KB;   // büyük haritada yataklar da çoğalır ve uzağa yayılır
+  const uz = N > 90 ? N * .46 : KB > 1 ? 41 : 30, ck = KB * KB;   // büyük haritada yataklar da çoğalır ve uzağa yayılır
   for (let i = 0; i < 7 * s.rock * ck; i++) clump(...ring(13, uz), 'stone', 7, 2);
   for (let i = 0; i < 6 * (s.fl || 1) * ck; i++) clump(...ring(13, uz), 'flint', 5, 1.8);
   for (let i = 0; i < 9 * ck; i++) clump(...ring(12, uz), 'bush', 6, 2.2);
