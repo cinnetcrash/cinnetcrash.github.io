@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Taş Tepeler</title>
-<meta name="claude:search" content="Türkçe, izometrik gerçek zamanlı strateji oyunu; Age of Empires tarzında. Göbeklitepe’de bir avuç insanla ateşi yakar, kaynak toplar, kamp kurar, dikilitaşları diker, akınlara karşı savunur ve dokuz çağ ilerlersin; mevsimler, keşfedilecek yerler ve başarılar var. Dünya haritasında komşu klanlarla ticaret, ittifak ve akın yapılır; müziklidir. Tapınağı gömüp yenisini kurarak sonsuza dek sürer. Sıcak bozkır renkleri, gece ve ateş ışığı.">
+<meta name="claude:search" content="Türkçe, izometrik gerçek zamanlı strateji oyunu; Age of Empires tarzında. Göbeklitepe’de bir avuç insanla ateşi yakar, kaynak toplar, kamp kurar, dikilitaşları diker, 2000’lere kadar on beş çağ ilerler; arkadaşlarınla ya da bilgisayar klanlarıyla aynı vadide savaşırsın. Her çağın mimarisi, birlikleri ve buluşları başkadır; müziklidir. Sıcak bozkır renkleri, gece ve ateş ışığı.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Metamorphous&display=swap">
 <style>
@@ -78,7 +78,7 @@ button.mut{background:none;border:0;padding:0 4px;margin:0;color:inherit;cursor:
 @media(max-width:480px){#top{flex-wrap:wrap}#res{order:2;flex:1 0 100%}#sky{flex:1}#ctl button{height:40px}}
 @media(max-height:480px){#msgs{left:auto;right:10px;transform:none;width:auto;justify-items:end;max-width:calc(54vw - 34px)}#ilk{padding-top:8px}#ilk header p{font-size:15.5px;margin-top:2px}#title h1{font-size:36px;margin:0}#nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}#nav .btn{padding:8px 11px;grid-column:auto!important}#nav .btn b{font-size:16px}#nav .btn span{font-size:13px;line-height:1.2}#ilk footer{margin-top:0}#quest{width:min(360px,46vw)}#mini{width:120px;height:60px;border-width:3px}#panel{grid-template-columns:88px minmax(0,1fr);gap:6px;padding:5px 6px}#who p{font-size:11.5px;line-height:1.1}#acts{max-height:48px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}#acts .act{flex:none}.gd{padding:6px 10px}#quest .gd span{font-size:14px}#quest{top:calc(58px + env(safe-area-inset-top,0px))}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
-
+.cagl .cgr{grid-row:1/3;width:62px;height:54px;background:url(gorsel/caglar.webp) 0 0/600% 100% no-repeat}
 </style>
 </head>
 <body>
@@ -91,9 +91,9 @@ button.mut{background:none;border:0;padding:0 4px;margin:0;color:inherit;cursor:
 <div id="side"><canvas id="mini" width="400" height="200" aria-label="Mini harita"></canvas><div id="tools"><button id="bIdle" title="Sıradaki boşta toplayıcı (.)">Boşta 0</button><button id="bArmy" title="Bütün savaşçıları seç (,)">Savaşçılar</button><button id="bAuto" title="Boştakiler kendiliğinden iş bulsun">Otomatik</button><button id="bDunya" title="Dünya haritası (M)">Dünya</button><button id="bBox" title="Alan seçme kipi">Alan seç</button></div></div></div>
 <div id="sal"></div><div id="tip"></div><div id="arrow" aria-hidden="true" hidden><svg viewBox="0 0 40 46"><path d="M20 45L3 25h9V2h16v23h9z" fill="#ffd25e" stroke="#421611" stroke-width="3" stroke-linejoin="round"/></svg></div>
 <div class="modal" id="modal" hidden><div class="box" role="dialog" aria-modal="true"></div></div>
-<div id="title"><canvas></canvas><div id="ilk"><header><h1>Taş Tepeler</h1><p>On iki bin yıl önce, Göbeklitepe'nin sırtında dört kişi. Ateşi yak, taşları dik, vadiyi savun.</p></header><nav id="nav"><div id="load">Kayıtlar aranıyor…</div></nav><footer><button id="asagi">Oyunu tanı<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span id="ver"></span></footer></div><div id="tanit"></div></div>
-<script src="data.js?v=0.23.0-beta"></script><script src="sim.js?v=0.23.0-beta"></script><script src="uretim.js?v=0.23.0-beta"></script><script src="sunucu.js?v=0.23.0-beta"></script>
-<script src="dunya.js?v=0.23.0-beta"></script>
-<script src="cevrimici.js?v=0.23.0-beta"></script><script src="savas.js?v=0.23.0-beta"></script><script src="mac.js?v=0.23.0-beta"></script><script src="gorsel.js?v=0.23.0-beta"></script><script src="render.js?v=0.23.0-beta"></script><script src="yapi.js?v=0.23.0-beta"></script><script src="harita.js?v=0.23.0-beta"></script><script src="ses.js?v=0.23.0-beta"></script><script src="ui.js?v=0.23.0-beta"></script>
+<div id="title"><canvas></canvas><div id="ilk"><header><h1>Taş Tepeler</h1><p>On iki bin yıl önce, Göbeklitepe'nin sırtında dört kişi. Ateşi yak, taşları dik, vadiyi rakip klanlardan al. Yolun sonu 2000’ler.</p></header><nav id="nav"><div id="load">Kayıtlar aranıyor…</div></nav><footer><button id="asagi">Oyunu tanı<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span id="ver"></span></footer></div><div id="tanit"></div></div>
+<script src="data.js?v=0.24.0-beta"></script><script src="sim.js?v=0.24.0-beta"></script><script src="uretim.js?v=0.24.0-beta"></script><script src="sunucu.js?v=0.24.0-beta"></script>
+<script src="dunya.js?v=0.24.0-beta"></script>
+<script src="cevrimici.js?v=0.24.0-beta"></script><script src="savas.js?v=0.24.0-beta"></script><script src="mac.js?v=0.24.0-beta"></script><script src="gorsel.js?v=0.24.0-beta"></script><script src="render.js?v=0.24.0-beta"></script><script src="yapi.js?v=0.24.0-beta"></script><script src="harita.js?v=0.24.0-beta"></script><script src="ses.js?v=0.24.0-beta"></script><script src="ui.js?v=0.24.0-beta"></script>
 </body>
 </html>

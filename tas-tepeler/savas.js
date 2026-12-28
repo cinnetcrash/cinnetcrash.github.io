@@ -8,7 +8,7 @@ const ZOR = [
   { n: 'Zor', d: '%15 hızlı toplar, erken ve kalabalık saldırır', hiz: 1.15, ara: 1, isci: 30, as: 1.3, en: 45, ilk: 450, sik: 210, az: 7 },
 ];
 const KUT = 300;                 // tamamlanan çemberin korunacağı süre, saniye
-const pilSinir = () => Math.min(12, G.age * 2);   // savaşta çember çağlarla büyür: Dikilitaş 4 … Tunç 12
+const pilSinir = () => PILS[Math.min(G.age, PILS.length - 1)];   // çember çağlarla büyür: Dikilitaş 4 … 2000'ler 12
 let YER = 0, KLAR = [];
 const kAd = t => { const k = G.kl && G.kl[t]; return k ? k.ad : ''; }, kSag = () => KLAR.filter(k => !k.oldu);
 
@@ -36,17 +36,24 @@ function yerler(n, tk) {
   const out = []; sira.forEach((k, i) => { out[k] = L[i]; }); return out;
 }
 
-// cfg: { site, kl: [{ ad, bot, zor, tk }] }; ilk klan 0 numaralı takımdır
+// ileri çağdan başlama: önceki çağların bilgisi, taşları ve birkaç yapı hazır gelir
+const BASC = [1, 5, 9, 12];
+function ileriBasla(c) {
+  if (!(c > 1)) return; G.age = c; for (const k in T) if (!T[k].inf && T[k].age < c && T[k].age) G.tech[k] = 1; const L = Object.keys(TOT), n = Math.min(PILS[c - 1], AGES[c].pil || 0); for (let i = 0; i < n; i++) G.tot.push(L[(i * 5 + BEN) % 12]); applyMods();
+  const m = 1 + c * .45; for (const r of ['food', 'wood', 'stone', 'flint']) G.res[r] = Math.round((G.res[r] + 60) * m); G.res.faith = 60 + c * 12; G.k = { ...yeniKiler(G.res.food), su: 80, mizrak: 10, ok: 120, un: 0 };
+  for (const k of ['tapinak', 'kulube', 'kulube', 'kulube', 'ambar', 'avkampi', 'atolye', 'silahlik', ...(c > 5 ? ['kulube', 'kulube', 'tarla', 'tarla', 'okul', 'ahir'] : [])]) { const p = bosYer(k); if (p) addBld(k, ...p, BEN, 1); }
+}
+// cfg: { site, cag, kl: [{ ad, bot, zor, tk }] }; ilk klan 0 numaralı takımdır
 function yeniSavas(cfg) {
   setN(savasBoy(cfg.kl.length)); savasKapat(); const seed = (Math.random() * 1e9) | 0, n = cfg.kl.length; OCAK = yerler(n, cfg.kl.map(c => c.tk)); TAKIM = [0, -1, -2, 0, 0, 0, 0, 0, 0, 0]; cfg.kl.forEach((c, i) => { TAKIM[TKM[i]] = c.tk; });
-  const o = { v: 1, n: N, hv: 2, kv: 1, gk: 0, seed, site: cfg.site, run: 0, t: DAY * .07, id: 1, nt: false, bitti: 0, dif: 1, ach: {}, best: { day: 0, pil: 0, runs: 0 }, units: [], blds: [], by: new Map(), occ: new Int32Array(N * N), blk: new Uint8Array(N * N), fords: [], finds: [], camp: null, raidT: 1e9, raidN: 0, campLv: 0, campT: 0, evT: 1e9, over: false, kl: {} };
+  const o = { v: 1, n: N, hv: 3, kv: 1, gk: 0, seed, site: cfg.site, run: 0, t: DAY * .07, id: 1, nt: false, bitti: 0, dif: 1, ach: {}, best: { day: 0, pil: 0, runs: 0 }, units: [], blds: [], by: new Map(), occ: new Int32Array(N * N), blk: new Uint8Array(N * N), fords: [], finds: [], camp: null, raidT: 1e9, raidN: 0, campLv: 0, campT: 0, evT: 1e9, over: false, kl: {} };
   G = o; genMap(seed, cfg.site); for (let i = 0; i < N * N; i++) setBlk(i); suBak(); for (const [x, y] of OCAK) carve(x, y + 3, MX, MX); buildHeight(); ortak(o);
   cfg.kl.forEach((c, i) => klanKur(o, { t: TKM[i], ad: c.ad, bot: c.bot ? 1 : 0, zor: c.zor === undefined ? 1 : c.zor, oldu: 0, x: OCAK[i][0], y: OCAK[i][1] }, klanAlan()));
   ilkBag(0); for (const k of KLAR) {
     gec(k.t); addBld('ocak', HX - 1, HY - 1, BEN, 1); addBld('stok', HX + 3, HY - 2, BEN, 1); G.k.su = 50; G.k.mizrak = 4; G.k.ok = 20; if (k.bot) G.bt.nx = ZOR[k.zor].ilk * rnd(.9, 1.15);
     for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; addUnit('insan', HX + .5 + Math.cos(a) * 2.6, HY + .5 + Math.sin(a) * 2.6, BEN); }
   }
-  for (const k of KLAR) { gec(k.t); reveal(); flood(); dereyiGoster(); baliklar(balikN() * (KLAR.indexOf(k) + 1) / n); }
+  for (const k of KLAR) { gec(k.t); reveal(); if (cfg.cag > 1) { flood(); ileriBasla(cfg.cag); for (let i = 0; i < 6; i++) addUnit('insan', HX - .8 + i * .5, HY + 2.8, BEN); reveal(); } flood(); dereyiGoster(); baliklar(balikN() * (KLAR.indexOf(k) + 1) / n); }
   gec(0); for (let i = 0; i < 6 * KB * KB; i++) spawnHerd(); for (let i = 0; i < 6 * KB * KB; i++) addFind();
 }
 function klanKur(o, k, g) { k.G = Object.assign(Object.create(o), g); k.TEH = []; k.RC = new Uint8Array(N * N); k.M = null; o.kl[k.t] = k; KLAR.push(k); const e = G; G = k.G; if (k.bot) G.hiz = ZOR[k.zor].hiz; else delete G.hiz; applyMods(); k.M = M; G = e; }
@@ -93,7 +100,7 @@ function yagma(t) { const g = gOf(t.team); for (const r of ['food', 'wood']) { c
 // ---- bilgisayar klanı: oyuncuyla aynı kurallarla toplar, kurar, çağ atlar, saldırır ----
 const TOTSIRA = ['boga', 'koyun', 'orumcek', 'ceylan', 'akrep', 'domuz', 'leopar', 'ordek', 'tilki', 'yilan', 'turna', 'akbaba'];
 const DUZEN = [   // [yapı, kaç tane, en az çağ]
-  ['avkampi', 1, 1], ['silahlik', 1, 1], ['ambar', 1, 1], ['tapinak', 1, 2], ['atolye', 1, 2], ['ates', 1, 2], ['tarla', 2, 3], ['degirmen', 1, 3], ['firin', 1, 3], ['tarla', 4, 3], ['agil', 2, 3], ['bahce', 1, 3], ['sirahane', 1, 3], ['kule', 2, 4], ['avkampi', 2, 4], ['tarla', 6, 4], ['agil', 3, 4], ['ahir', 1, 6], ['kule', 4, 5],
+  ['avkampi', 1, 1], ['silahlik', 1, 1], ['ambar', 1, 1], ['tapinak', 1, 2], ['atolye', 1, 2], ['ates', 1, 2], ['tarla', 2, 3], ['degirmen', 1, 3], ['firin', 1, 3], ['tarla', 4, 3], ['agil', 2, 3], ['bahce', 1, 3], ['sirahane', 1, 3], ['kule', 2, 4], ['avkampi', 2, 4], ['tarla', 6, 4], ['agil', 3, 4], ['ahir', 1, 6], ['okul', 1, 6], ['kule', 4, 5], ['dokum', 1, 9], ['avkampi', 3, 9], ['tarla', 8, 9], ['dokum', 2, 11], ['kule', 6, 10],
 ];
 function bosYer(k) { for (let r = 3; r < 19; r++) for (let q = 0; q < 24; q++) { const x = Math.round(HX + rnd(-r, r)), y = Math.round(HY + rnd(-r, r)); if (Math.max(Math.abs(x - HX), Math.abs(y - HY)) > (B[k].s > 2 ? 4 : 3) && canPlace(k, x, y)) return [x, y]; } return null; }
 function yolla() { const L = G.bt.kuy.splice(0, 2); for (const [id, x, y, s] of L) { const u = G.by.get(id); if (u && u.hp > 0) oMove([u], x + rnd(-1.6, 1.6), y + rnd(-1.6, 1.6), s); } }
@@ -101,7 +108,7 @@ function botDusun(k) {
   const z = ZOR[k.zor], bt = G.bt, h = ocagim(); if (!h) return; if (G.pend) chooseTotem([...G.pend].sort((a, b) => TOTSIRA.indexOf(a) - TOTSIRA.indexOf(b))[0]);
   const U1 = G.units.filter(u => u.team === BEN), vs = U1.filter(u => u.k === 'insan'), ml = U1.filter(u => U[u.k].mil), bl = G.blds.filter(b => b.team === BEN), say = q => bl.reduce((n, b) => n + (b.k === q), 0), yarim = bl.filter(b => b.prog < 1).length;
   // çağ parası biriktirilirken yeni yapı ve asker için bir pay bırakılır
-  const hedef = !ageBlock() && !h.q.some(q => q.t === 'a') && sonraki().c || {}, bol = c => Object.keys(c).every(r => elde(r) >= c[r] + (G.t > 240 ? (hedef[r] || 0) * .45 : 0));
+  const hedef = !ageBlock() && !h.q.some(q => q.t === 'a') && sonraki().c || {}, bol = c => Object.keys(c).every(r => elde(r) >= c[r] + (G.t > 240 ? (hedef[r] || 0) * .7 : 0));
   const kur = q => { if (!can(B[q].c)) return false; const p = bosYer(q); if (!p) return false; const w = vs.filter(u => !u.kac && u.st !== 'build').sort((a, b) => Math.hypot(a.x - p[0], a.y - p[1]) - Math.hypot(b.x - p[0], b.y - p[1])).slice(0, B[q].s > 2 ? 3 : 2); return typeof place(q, ...p, w) !== 'string'; };
   if (yarim < 2) {
     if (cap() - pop() < 3 + G.age && cap() < 110 && !bl.some(b => b.k === 'kulube' && b.prog < 1)) kur('kulube');
@@ -114,11 +121,11 @@ function botDusun(k) {
     const c = sonraki().c || {}, ek = r => (c[r] || 60) * 1.3 - G.res[r], RS = ['food', 'wood', 'stone', 'flint'].filter(r => r !== 'stone' || G.age > 1), lo = RS.reduce((a, b) => ek(a) / (c[a] || 60) >= ek(b) / (c[b] || 60) ? a : b), hi = RS.reduce((a, b) => G.res[a] - (c[a] || 60) >= G.res[b] - (c[b] || 60) ? a : b);
     if (lo !== hi && ek(lo) > 0 && G.res[hi] > (c[hi] || 60) * 1.5 + 200) { const L = vs.filter(u => u.g && u.cr === hi && u.g.b === undefined && !u.kac), T1 = vs.filter(u => u.g && u.cr === hi && u.g.b !== undefined && B[(G.by.get(u.g.b) || { k: 'ocak' }).k].is?.t); let m = G.res[hi] > 2000 ? 3 : 1; const n = nearNode(HX, HY, n => NODE[n.t].r === lo, 48); if (n >= 0 && vs.filter(u => u.cr === lo && u.g).length < vs.length * .5) for (const u of [...L, ...T1]) if (m-- > 0) oGather(u, { n }); }
   }
-  if (vs.length < z.isci && h.q.length < 1) enqueue(h, 'u', 'insan');
+  if (vs.length < z.isci + G.age && h.q.length < 1) enqueue(h, 'u', 'insan');
   const t = temple(); if (t && !t.q.length && pillars() < 12) enqueue(t, 'p');
   const dk = G.t / 60, ist = Math.min(z.en, 2 + Math.max(0, dk - 3) * z.as) + TEH.length;
-  if (ml.length < ist) for (const b of bl) if (b.prog >= 1 && (b.k === 'avkampi' || b.k === 'ahir') && !b.q.length) {
-    const L = (b.k === 'ahir' ? ['zirhli', 'atli', 'atokcu'] : ['demir', 'savasci', 'okcu', 'mizrak']).filter(q => U[q].age <= G.age && (!U[q].tech || G.tech[U[q].tech]) && can(U[q].c) && (ml.length < 4 + TEH.length || bol(U[q].c))); if (L.length) enqueue(b, 'u', L[Math.random() < .6 ? 0 : Math.random() * L.length | 0]);
+  if (ml.length < ist) for (const b of bl) if (b.prog >= 1 && (b.k === 'avkampi' || b.k === 'ahir' || b.k === 'dokum' && ml.filter(u => U[u.k].ar).length < ist * .35) && !b.q.length) {
+    const L = ({ ahir: ['sovalye', 'zirhli', 'atli', 'atokcu'], dokum: ['tank2', 'tank', 'top', 'balista'] }[b.k] || ['asker', 'piyade', 'tufekli', 'lejyoner', 'arbaletci', 'demir', 'savasci', 'okcu', 'mizrak']).filter(q => acik(q) && can(U[q].c) && (ml.length < 4 + TEH.length || bol(U[q].c))); if (L.length) enqueue(b, 'u', L[Math.random() < .6 ? 0 : Math.random() * L.length | 0]);
   }
   for (const b of bl) if (b.prog >= 1 && !b.q.length && (b.k !== 'ocak' || vs.length > 9)) { const L = Object.keys(T).filter(q => T[q].at === b.k && T[q].age <= G.age && (!G.tech[q] || (T[q].inf && G.age > 7)) && bol(techCost(q))); if (L.length && Math.random() < .35) enqueue(b, 't', L[0]); }
   // sefer: hedef seç, birlikte yürü, ağır kayıpta dön
@@ -145,15 +152,15 @@ const birimYaz = ({ path, tt, px, py, bk, dt, ...u }) => ({ ...u, x: +u.x.toFixe
 function savasYaz(tam) {
   const o = G, d = []; o.node.forEach((n, i) => { if (n) d.push([i, n.t, Math.round(n.a), n.m, n.e || 0]); });
   return JSON.stringify({
-    s: 1, ...(mac.kur && !tam ? { mac: { oda: mac.oda, k: mac.koltuk.filter(k => k.id).map(k => [k.t, k.id]) } } : {}), yer: YER, at: Date.now(), n: N, seed: o.seed, site: o.site, t: o.t, id: o.id, nt: o.nt, bitti: o.bitti, fords: o.fords, finds: o.finds, ocak: OCAK, takim: TAKIM, units: o.units.map(birimYaz), blds: o.blds, nodes: d,
+    s: 1, ...(mac.kur && !tam ? { mac: { oda: mac.oda, k: mac.koltuk.filter(k => k.id).map(k => [k.t, k.id]) } } : {}), yer: YER, at: Date.now(), n: N, hv: o.hv, seed: o.seed, site: o.site, t: o.t, id: o.id, nt: o.nt, bitti: o.bitti, fords: o.fords, finds: o.finds, ocak: OCAK, takim: TAKIM, units: o.units.map(birimYaz), blds: o.blds, nodes: d,
     kl: KLAR.map(k => { const { exp, vis, ins, ...g } = k.G, own = {}; for (const f in g) if (Object.prototype.hasOwnProperty.call(k.G, f)) own[f] = g[f]; return { t: k.t, ad: k.ad, bot: k.bot, zor: k.zor, oldu: k.oldu, uz: k.uz, kop: k.kop, x: k.x, y: k.y, exp: bitYaz(exp), ins: ins.map(birimYaz), g: own }; }),
   });
 }
 function savasOku(str) {
   const j = JSON.parse(str); if (j.s !== 1 || !SITES[j.site] || !Array.isArray(j.kl) || j.kl.length < 2 || j.kl.length > 8 || j.n !== savasBoy(j.kl.length)) throw new Error('savaş kaydı bozuk');
   setN(j.n); savasKapat(); OCAK = j.ocak; TAKIM = j.takim;
-  const o = { v: 1, n: N, hv: 2, kv: 1, gk: 0, seed: j.seed, site: j.site, run: 0, t: j.t, id: j.id, nt: j.nt, bitti: j.bitti, dif: 1, ach: {}, best: { day: 0, pil: 0, runs: 0 }, units: j.units, blds: j.blds, by: new Map(), occ: new Int32Array(N * N), blk: new Uint8Array(N * N), node: new Array(N * N).fill(null), fords: j.fords, finds: j.finds, camp: null, raidT: 1e9, raidN: 0, campLv: 0, campT: 0, evT: 1e9, over: false, kl: {} };
-  G = o; o.ter = genTerrain(o.seed, o.site, 2); for (const k of o.fords) o.ter[k] = 4; for (const [i, t, a, m, x] of j.nodes) if (NODE[t]) o.node[i] = { t, a: Math.max(1, a), m, ...(x ? { e: x } : {}) };
+  const o = { v: 1, n: N, hv: j.hv === 3 ? 3 : 2, kv: 1, gk: 0, seed: j.seed, site: j.site, run: 0, t: j.t, id: j.id, nt: j.nt, bitti: j.bitti, dif: 1, ach: {}, best: { day: 0, pil: 0, runs: 0 }, units: j.units, blds: j.blds, by: new Map(), occ: new Int32Array(N * N), blk: new Uint8Array(N * N), node: new Array(N * N).fill(null), fords: j.fords, finds: j.finds, camp: null, raidT: 1e9, raidN: 0, campLv: 0, campT: 0, evT: 1e9, over: false, kl: {} };
+  G = o; o.ter = genTerrain(o.seed, o.site, o.hv); o.dag = o.hv === 3 ? daglar(o.ter, o.seed) : []; for (const k of o.fords) o.ter[k] = 4; for (const [i, t, a, m, x] of j.nodes) if (NODE[t]) o.node[i] = { t, a: Math.max(1, a), m, ...(x ? { e: x } : {}) };
   for (const b of o.blds) { o.by.set(b.id, b); for (let y = 0; y < b.s; y++) for (let x = 0; x < b.s; x++) o.occ[ix(b.x + x, b.y + y)] = b.id; }
   for (const u of o.units) { u.tt = rnd(9); o.by.set(u.id, u); if (u.st === 'move' || u.st === 'amove') u.st = 'idle'; }
   for (let i = 0; i < N * N; i++) setBlk(i); suBak(); buildHeight(); ortak(o);

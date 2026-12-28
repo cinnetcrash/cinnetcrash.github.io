@@ -69,7 +69,7 @@ function isciCagir(b) { if (calisan(b) >= B[b.k].is.n) return 'Yer dolu'; const 
 function suyaYolla() { if (!suVar) return 'Bu vadide dere yok'; const c = yakinSu(HX, HY); if (c < 0) return 'Önce dereyi keşfet'; const u = isciBul(HX, HY); if (!u) return 'Uygun işçi yok'; oGather(u, { s: c }); return ''; }
 // boştakiler için: su, tarla ve işlikler
 function isBul(u) {
-  if (G.lit && suVar && G.k.su < pop() * 4 && suTasiyan() < 1 + (pop() / 28 | 0)) { const c = yakinSu(HX, HY); if (c >= 0) { oGather(u, { s: c }); return true; } }
+  if (G.lit && suVar && !G.tech.kemer && G.k.su < pop() * 4 && suTasiyan() < 1 + (pop() / 28 | 0)) { const c = yakinSu(HX, HY); if (c >= 0) { oGather(u, { s: c }); return true; } }
   for (const b of G.blds) { if (!isYeri(b)) continue; const d = B[b.k].is; if (calisan(b) >= d.n) continue; if (d.t || (girdiVar(tarif(b)) && (d.c === 'silah' ? G.k.mizrak < 5 || (G.age > 1 && G.k.ok < 80) : elde(Object.keys(tarif(b).g)[0]) > 20))) { oGather(u, { b: b.id }); return true; } }
   return false;
 }
@@ -89,14 +89,14 @@ function sofra() {
   const p = pop(), d = dif(), kis = d.cold && season().n === 'kış'; let a = p * (YE[G.dif === undefined ? 1 : G.dif] + (kis ? d.eat : 0)), L = SOFRA.filter(m => G.k[m] > .5); G.sof = L.length; G.ekm = L.includes('ekmek') ? 1 : 0;
   if (!L.length) L = ['un']; let kal = 0; for (const m of L) kal += a / L.length - yemAl(m, a / L.length); for (const m of [...SOFRA, 'un']) if (kal > 1e-9) kal -= yemAl(m, kal);
   G.hung = G.res.food <= 0 ? 1 : 0; if (G.hung && !(G.hungT > G.t)) { G.hungT = G.t + 60; emit('hung'); }
-  G.k.su = Math.max(0, G.k.su - p * .011); if (suVar && G.k.su <= 0 && !(G.susT > G.t)) { G.susT = G.t + 120; emit('susuz'); }
+  G.k.su = clamp(G.k.su - p * .011 + (G.tech.kemer ? p * .02 : 0), 0, suMax()); if (suVar && G.k.su <= 0 && !(G.susT > G.t)) { G.susT = G.t + 120; emit('susuz'); }
   G.icki = G.k.sarap > 0 ? 1 : 0; G.k.sarap = Math.max(0, G.k.sarap - p * .003);
 }
 function mutluluk() {   // [neden, puan] dökümü
   const L = [['Birlikte yaşam', 45]], e = (n, v) => { v = Math.round(v); if (v) L.push([n, v]); }, c = G.sof || 0;
   if (G.hung) e('Klan aç', -30); else if (c > 1) e(`Sofrada ${c} çeşit yiyecek`, Math.min(4, c - 1) * 4);
-  if (G.ekm) e('Taze ekmek', 6); if (G.icki) e('Elma şarabı', 8); if (suVar && G.lit) e(G.k.su > 0 ? 'Bol su' : 'Su bitti', G.k.su > 0 ? 5 : -18);
-  if (mine('kulube').length) e(EVK[evK()], evK() * 3); if (pop() > cap()) e('Herkese ev yetmiyor', -8);
+  if (G.ekm) e('Taze ekmek', 6); if (G.icki) e('Elma şarabı', 8); if (suVar && G.lit) e(G.k.su > 0 ? 'Bol su' : 'Su bitti', G.k.su > 0 ? 5 : -18); if (G.tech.kemer) e('Su kemeri', 5);
+  if (mine('kulube').length) e(EVK[evK()], evN() * 3); if (pop() > cap()) e('Herkese ev yetmiyor', -8);
   e('Ateş başı sohbetleri', Math.min(2, mine('ates').length) * 3); if (temple()) e('Tapınak ve dikilitaşlar', 3 + Math.min(6, pillars() / 2)); if (!G.lit && dark() > .5) e('Karanlıkta ateşsiz', -12);
   e('Kayıpların yası', -Math.min(20, (G.yas || 0) * 3)); return L;
 }
@@ -109,7 +109,9 @@ function halk1() {
 }
 
 // ---- evler çağla iyileşir ----
-const evK = (a = G.age) => a >= 8 ? 4 : a >= 6 ? 3 : a >= 4 ? 2 : a >= 3 ? 1 : 0;
+const evK = (a = G.age) => a >= 9 ? Math.min(a - 4, 10) : a >= 8 ? 4 : a >= 6 ? 3 : a >= 4 ? 2 : a >= 3 ? 1 : 0;
+
+const evN = () => Math.min(6, evK());   // evin kattığı ek nüfus ve mutluluk payı
 
 // yapıların arasında küçük bir boşlukta kapalı kalan kişi en yakın açık yere çıkar; surla kapatılmış geniş yerler sayılmaz
 function sikisan() {

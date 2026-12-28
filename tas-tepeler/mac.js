@@ -24,7 +24,7 @@ const KOMUT = {
   hizala: (L, i) => DIZ[i] ? hizala(birlik(L), i) : [],
   yer: (k, x, y, L) => !Object.hasOwn(B, k) || !BUILD.includes(k) || B[k].age > G.age || !Number.isInteger(x) || !Number.isInteger(y) ? 'Buraya kurulamaz' : place(k, x, y, birlik(L).filter(u => u.k === 'insan')),
   sira: (i, t, k) => {
-    const b = yapim(i); if (!b || b.prog < 1) return ''; const ok = t === 'u' ? Object.hasOwn(U, k) && U[k].age <= G.age && (!U[k].tech || G.tech[U[k].tech]) && URET[k] === b.k : t === 't' ? Object.hasOwn(T, k) && T[k].at === b.k && T[k].age <= G.age && (!G.tech[k] || T[k].inf) : t === 'a' ? b.k === 'ocak' : t === 'p' && b.k === 'tapinak';
+    const b = yapim(i); if (!b || b.prog < 1) return ''; const ok = t === 'u' ? Object.hasOwn(U, k) && Object.hasOwn(URET, k) && acik(k) && URET[k] === b.k : t === 't' ? Object.hasOwn(T, k) && T[k].at === b.k && T[k].age <= G.age && (!G.tech[k] || T[k].inf) : t === 'a' ? b.k === 'ocak' : t === 'p' && b.k === 'tapinak';
     return ok ? enqueue(b, t, k) : 'Şimdi yapılamaz';
   },
   iptal: (i, n) => { const b = yapim(i); if (b) dequeue(b, n | 0); },
@@ -40,7 +40,7 @@ const KOMUT = {
   saat: (p, h) => MACUI.saat(!!p, [1, 2, 3].includes(h) ? h : 1),
   teslim: () => { if (G.kl && !G.kl[BEN].oldu) ocakYikildi(BEN, null); },
 };
-const URET = { insan: 'ocak', mizrak: 'avkampi', okcu: 'avkampi', kopek: 'avkampi', savasci: 'avkampi', demir: 'avkampi', atli: 'ahir', atokcu: 'ahir', zirhli: 'ahir', saman: 'tapinak' };
+const URET = { insan: 'ocak', mizrak: 'avkampi', okcu: 'avkampi', kopek: 'avkampi', savasci: 'avkampi', demir: 'avkampi', atli: 'ahir', atokcu: 'ahir', zirhli: 'ahir', saman: 'tapinak', lejyoner: 'avkampi', arbaletci: 'avkampi', tufekli: 'avkampi', piyade: 'avkampi', asker: 'avkampi', sovalye: 'ahir', balista: 'dokum', top: 'dokum', tank: 'dokum', tank2: 'dokum' };
 function emir(ad, ...a) {
   if (!mac.misafir) return KOMUT[ad](...a);
   if (!mac.var) return ''; macYolla({ t: 'e', id: mac.id, k: ad, a }); if (ad === 'tot') G.pend = null; if (ad === 'ayar') KOMUT.ayar(...a); if (ad === 'hizala') G.diz = a[1]; return ad === 'yuru' || ad === 'hizala' ? [] : '';

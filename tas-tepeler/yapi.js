@@ -41,6 +41,9 @@ Object.assign(BS, {
     });
   },
   // ---- ocağın çatısı: arka direkler ayrı, ön yüz ayrı; ateş arada kalır ----
+  // ---- okul ve kuşatma atölyesi: çizilmiş görseller gelene kadar yalın bir taş yapı ----
+  okul() { return spr('okul4', 206, 150, 103, 96, c => { shadow(c, 9, 7, 76, 34); prizma(c, 0, -2, 70, 35, 34, TASM); kapi(c, 0, -2, 70, 35, -1, .42, .6, 24); poly(c, '#e6dec6', -66, -36, 0, -3, 66, -36, 0, -69); }); },
+  dokum() { return BS.okul(); },
   cati(k, on) {
     return spr('cati' + k + (on ? 'o' : 'a'), 170, 190, 85, 150, c => {
       const q = rng(5 + k), P = [[-46, 3], [46, 3], [-27, 22], [27, 22]], A = [[-27, -17], [27, -17]], dir = ([x, y], h) => { if (k > 2) { prizma(c, x, y, 5, 2.6, h, { ...TASM, k: 9, g: 99 }); prizma(c, x, y - h + 3, 6.6, 3.4, 4, DUZ('#e6dec6', '#a89c80', '#f2ecd8')); } else { if (k) stones(c, [[x - 3, y + 1], [x + 3, y + 1], [x, y + 3]], 3.4, 2); line(c, '#4e3018', 5, x, y, x * .985, y - h); line(c, '#94683a', 2, x - 1.2, y - 1, x * .985 - 1.2, y - h); } };
@@ -97,7 +100,7 @@ function elmaCiz(c, x, y, s, se, elma, q) {
 NS.elma = v => { const se = (dayN() - 1) % 4; return spr('elma' + v + se, 66, 64, 33, 52, c => elmaCiz(c, 0, 0, 1.05, se, v, rng(77))); };
 NS.balik = () => spr('balik', 60, 34, 30, 17, c => { for (const [x, y, s, r] of [[-12, -3, 1, .3], [8, 3, 1.1, -.2], [2, -8, .85, .15], [-6, 7, .8, -.1]]) { c.save(); c.translate(x, y); c.rotate(r); c.scale(s, s); c.globalAlpha = .82; blob(c, '#2c4a55', -7, 0, -2, -3, 5, -2.4, 8, 0, 5, 2.4, -2, 3); poly(c, '#2c4a55', -6, 0, -11, -3, -10, 3); c.globalAlpha = .9; line(c, '#9fc4c4', 1, -3, -1.2, 4, -1.2); c.restore(); } });
 
-const evSpr = o => BS.ev(evK(gOf(o.team).age), o.id % 3), catiK = () => evK();
+const evSpr = o => { const k = evK(gOf(o.team).age); return donemSpr(k, `ev${k}${o.id % 3}`) || BS.ev(Math.min(4, k), o.id % 3); }, catiK = () => evK();
 const kat = (v, ...L) => { let n = 0; for (const x of L) if (v >= x) n++; return n; };
 // stok alanının üstündeki yığınlar gerçek miktarı gösterir
 function stokCiz(c, x, y) {
@@ -106,7 +109,7 @@ function stokCiz(c, x, y) {
 }
 function ambarCiz(c, x, y) { const n = kat(G.res.food, 20, 90, 200, 400, 800, 1500); if (n) blit(c, BS.erzak(n), x, y + 3); }
 // ocak ve ateş yeri: taş çember, alev, üstünde çatı
-function catiCiz(c, x, y, s, on) { const k = klanSpr(BS.cati(evK(gOf(KT).age), on), KT, 'cati'); c.save(); c.translate(x, y); c.scale(s, s); c.drawImage(far ? k.l : k.c, -k.ox, -k.oy, k.w, k.h); c.restore(); }
+function catiCiz(c, x, y, s, on) { const e = evK(gOf(KT).age), k = klanSpr(donemSpr(e, `cati${e}${'ao'[on]}`) || BS.cati(Math.min(4, e), on), KT, 'cati'); c.save(); c.translate(x, y); c.scale(s, s); c.drawImage(far ? k.l : k.c, -k.ox, -k.oy, k.w, k.h); c.restore(); }
 function balikCiz(c, x, y, i, t) {
   const p = calm ? 0 : t * .5 + i; c.save(); c.globalAlpha = .75; const s = NS.balik(); c.translate(x + Math.sin(p) * 7, y + Math.cos(p * .8) * 3); c.scale(Math.cos(p) > 0 ? 1 : -1, 1); blit(c, s, 0, 0); c.restore();
   const q = calm ? .5 : (t * .55 + i * .37) % 1; c.strokeStyle = `rgba(230,246,240,${.7 * (1 - q)})`; c.lineWidth = 1.4; c.beginPath(); c.ellipse(x + (i % 5 - 2) * 4, y + (i % 3 - 1) * 4, 4 + q * 15, 2 + q * 7, 0, 0, 7); c.stroke();
