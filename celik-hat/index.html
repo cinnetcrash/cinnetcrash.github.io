@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Çelik Hat — sprite-stack kule savunma</title>
+<meta name="description" content="Çelik Hat, tarayıcıda oynanan Türkçe bir kule savunma oyunu. Modern askeri temalı; makineli yuva, tanksavar, füze bataryası, ray topu ve salvo roketatar gibi mevziler kurarak sonsuz dalga hâlinde gelen zırhlı konvoyu ortadaki karargâha varmadan durdurursun; her 20 dalgada yeni bir hat ve yeni bir ağır silah açılır. Three.js ile sprite-stacking tekniği kullanılarak piksel sanat tarzında çizilir; arka planda tarayıcıda üretilen elektro gitarlı özgün rock parçaları çalar.">
+<link rel="canonical" href="https://www.gultekinunal.com/celik-hat/">
+<meta property="og:title" content="Çelik Hat — sprite-stack kule savunma">
+<meta property="og:description" content="Tarayıcıda oynanan Türkçe kule savunma oyunu: zırhlı konvoyu karargâha varmadan durdur.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.gultekinunal.com/celik-hat/">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jersey+15&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="stage"><canvas id="view"></canvas></div>
+<noscript>Bu oyun için JavaScript gerekir.</noscript>
+<script type="module" src="js/main.js"></script>
+<script>
+// Oyun modülü ya da three.js yüklenemezse boş ekran yerine açıklama göster.
+setTimeout(function () {
+  if (window.__celik || document.querySelector('.fatal')) return;
+  var d = document.createElement('div'); d.className = 'fatal';
+  d.textContent = 'Oyun yüklenemedi: three.js kitaplığına (cdn.jsdelivr.net) ulaşılamıyor olabilir. Bağlantını kontrol edip sayfayı yenile.';
+  document.body.appendChild(d);
+}, 12000);
+</script>
+</body>
+</html>
