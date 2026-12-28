@@ -67,7 +67,7 @@ function gzCeset(c, o, x, y, a, s) {   // önce sendeler, sonra yatar
 }
 // ---- tapınak: modeller gerçek ölçüsünde ----
 function gzTapinak(c, X, Y, tot) {
-  blit(c, klanSpr(spr('tapwall', 0, 0, 0, 0), KT, .34), X, Y); const ps = tot.slice(0, 12).map((k, i) => [...pilPos(i), k]).sort((a, b) => a[1] - b[1]); for (const [a, b, h, k] of ps) blit(c, pilSpr(h, k), X + a * 1.5, Y + b * 1.5);
+  blit(c, klanSpr(spr('tapwall', 0, 0, 0, 0), KT, 'tapwall'), X, Y); const ps = tot.slice(0, 12).map((k, i) => [...pilPos(i), k]).sort((a, b) => a[1] - b[1]); for (const [a, b, h, k] of ps) blit(c, pilSpr(h, k), X + a * 1.5, Y + b * 1.5);
 }
 // ---- zemin örtüsü: arazi türüne göre yinelenen ot, taş ve çakıl ----
 let zemP = null, benP = null; const ZPR = 12;

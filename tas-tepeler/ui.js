@@ -104,8 +104,8 @@ setInterval(() => { if (snd.ac && started && snd.ac.state === 'running') cevreSe
 // ---- durum ----
 const ui = { sal: [], sel: new Set(), hov: -1, ghost: null, box: null, one: null };
 let speed = 1, paused = false, started = false, modalOpen = false, boxMode = false, placing = null, groups = {}, lastKac = -1e9, rev = 0;
-const playing = () => started && !paused && !modalOpen && !G.over && !G.bitti;
-const selU = () => [...ui.sel].map(i => G.by.get(i)).filter(o => o && !o.b && o.team === BEN), selB = () => { if (ui.sel.size !== 1) return null; const o = G.by.get([...ui.sel][0]); return o && o.b && o.team === BEN ? o : null; };
+const playing = () => started && !paused && (!modalOpen || macAc()) && !(mac.misafir && !mac.var) && !G.over && !G.bitti;
+const idL = L => L.map(u => u.id), selU = () => [...ui.sel].map(i => G.by.get(i)).filter(o => o && !o.b && o.team === BEN), selB = () => { if (ui.sel.size !== 1) return null; const o = G.by.get([...ui.sel][0]); return o && o.b && o.team === BEN ? o : null; };
 function select(ids, add) { if (!add) ui.sel.clear(); for (const i of ids) ui.sel.add(i); cancelPlace(); rev++; panel(); }
 function say(s, bad, ms = 3600) { const d = document.createElement('div'); d.textContent = s; if (bad) d.className = 'bad'; $('msgs').append(d); while ($('msgs').children.length > 3) $('msgs').firstChild.remove(); setTimeout(() => d.remove(), ms); }
 const err = s => { if (typeof s === 'string' && s) { say(s, 1, 2200); sfx('bad'); return true; } return false; };
@@ -118,6 +118,7 @@ const dirs = fr => [...new Set((fr || []).map(([x, y]) => YON[(Math.round(Math.a
 // klan savaşında başka klanın işleri duyulmaz; vuruş, ok ve ölüm yalnız görünen yerde çizilir
 const GENEL = { fx: 1, hit: 1, die: 1 };
 emit = (t, x) => {
+  if (G.kl) macOlay(t, x);
   if (!G.kl || BEN === YER) { if (G.kl && t === 'die' && x.team !== YER && !G.vis[ix(x.x | 0, x.y | 0)]) return ui.sel.delete(x.id); return olay(t, x); }
   const b = BEN; if (t === 'age') { const s = `${kAd(b)}: ${AGES[x].n}`; return ile(YER, () => started && say(s, 0, 4000)); }
   if (GENEL[t]) ile(YER, () => { if (G.vis[ix(x.x | 0, x.y | 0)]) olay(t, x); else if (t === 'die') ui.sel.delete(x.id); });
@@ -186,7 +187,7 @@ function fire() {
 }
 function totems() {
   if (!G.pend || modalOpen) return;
-  modal(`<h2>${pillars() + 1}. dikilitaş</h2><p>Taş ustası bekliyor. Hangi hayvan kazınsın? Gücü klanda kalıcı olur.</p><div class="tots">${G.pend.map(k => `<button data-a="t:${k}"><canvas width="240" height="260" data-k="${k}"></canvas><b>${TOT[k].n}</b>${TOT[k].d}</button>`).join('')}</div>`, { t(k) { chooseTotem(k); close(); sfx('built'); say(`${TOT[k].n} taşı dikildi (${pillars()}/12)`); if (pillars() === 12) say('Çember tamamlandı! Göbeklitepe yüzyıllarca anılacak.', 0, 7000); } }, 1);
+  modal(`<h2>${pillars() + 1}. dikilitaş</h2><p>Taş ustası bekliyor. Hangi hayvan kazınsın? Gücü klanda kalıcı olur.</p><div class="tots">${G.pend.map(k => `<button data-a="t:${k}"><canvas width="240" height="260" data-k="${k}"></canvas><b>${TOT[k].n}</b>${TOT[k].d}</button>`).join('')}</div>`, { t(k) { const n = pillars() + (mac.misafir ? 1 : 0); emir('tot', k); close(); sfx('built'); say(`${TOT[k].n} taşı dikildi (${mac.misafir ? n : pillars()}/12)`); if (!G.kl && pillars() === 12) say('Çember tamamlandı! Göbeklitepe yüzyıllarca anılacak.', 0, 7000); } }, 1);
   MB.querySelectorAll('canvas').forEach(c => { const x = c.getContext('2d'); tpillar(x, 112, 248, 225, c.dataset.k); });
 }
 function kiler() {
@@ -272,7 +273,7 @@ function menu(tab = 'ayar') {
     bilgi: () => LORE.map(([a, b]) => `<div class="row"><div><b>${a}</b><span>${b}</span></div></div>`).join(''),
   };
   modal(`<h2>${tabs[tab]}</h2><div class="tabs">${Object.entries(tabs).map(([k, v]) => `<button data-a="tab:${k}" class="${k === tab ? 'on' : ''}">${v}</button>`).join('')}</div>${body[tab]()}`, {
-    tab: menu, kod: codeOut, bas() { persist(true); basaDon(); }, teslim(v, b) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Emin misin?'; return; } store.set(KEYS2, ''); basaDon(); }, cpi(v, b) { copy($('inf'), b); }, muz() { mz.v = (mz.v + 1) % 3; store.set('tt-muz', String(mz.v)); mzKilit(); menu('ayar'); }, snd() { snd.on = !snd.on; store.set('tt-snd', snd.on ? '1' : '0'); menu('ayar'); }, sav() { G.sav = G.sav === 0 ? 1 : 0; menu('ayar'); }, auto() { G.auto = !G.auto; menu('ayar'); }, dif() { G.dif = (G.dif + 1) % 3; menu('ayar'); }, save() { persist(true).then(() => menu('ayar')); }, perk(k) { if (buyPerk(k)) sfx('good'); menu('miras'); }, bury,
+    tab: menu, kod: codeOut, bas() { persist(true); basaDon(); }, teslim(v, b) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Emin misin?'; return; } if (macAc()) { close(); return emir('teslim'); } store.set(KEYS2, ''); basaDon(); }, cpi(v, b) { copy($('inf'), b); }, muz() { mz.v = (mz.v + 1) % 3; store.set('tt-muz', String(mz.v)); mzKilit(); menu('ayar'); }, snd() { snd.on = !snd.on; store.set('tt-snd', snd.on ? '1' : '0'); menu('ayar'); }, sav() { emir('ayar', 'sav', G.sav === 0); menu('ayar'); }, auto() { emir('ayar', 'auto', !G.auto); menu('ayar'); }, dif() { G.dif = (G.dif + 1) % 3; menu('ayar'); }, save() { persist(true).then(() => menu('ayar')); }, perk(k) { if (buyPerk(k)) sfx('good'); menu('miras'); }, bury,
     reset(v, b) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Emin misin?'; return; } const c = carryOver(0, 0); newGame(G.site, c); close(); begin(); }
   });
   MB.querySelector('.tabs .on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -319,33 +320,33 @@ function panel() {
       who = us.length === 1 ? `<b>${U[us[0].k].n}</b><p id="live"></p>` : `<b>${us.length} kişi</b><p>${Object.entries(c).map(([k, n]) => n + ' ' + U[k].n.toLocaleLowerCase('tr')).join(', ')}</p>`;
       if (v.length) for (const k of BUILD) if (B[k].age <= G.age && !(B[k].one && G.blds.some(b => b.k === k && b.team === BEN))) A('b' + k, bAd(k), k, B[k].c, () => { placing = placing === k ? null : k; if (placing) { ui.ghost = null; const [x, y] = toTile(W / 2, H / 2); if (coarse) ghostAt(x, y); say(coarse ? 'Yere dokunup yerleştir, aynı yere tekrar dokununca kurulur' : 'Yer seç, sol tıkla kur', 0, 2600); } else ui.ghost = null; rev++; }, { d: B[k].d, on: placing === k });
       if (v.length && G.age < 1) who += '<p>Yemiş, odun ve çakmaktaşı topla.</p>'; else if (v.length && placing) who += '<p>Vazgeçmek için aynı düğmeye bas.</p>';
-      const er = us.filter(u => U[u.k].mil); if (er.length > 1 && er.length === us.length) DIZ.forEach((n, i) => A('d' + i, n, null, null, () => { hizala(selU(), i).forEach(yerIzi); rev++; }, { on: (G.diz || 0) === i, d: DIZD[i], ic: DIZI[i] }));
+      const er = us.filter(u => U[u.k].mil); if (er.length > 1 && er.length === us.length) DIZ.forEach((n, i) => A('d' + i, n, null, null, () => { emir('hizala', idL(selU()), i).forEach(yerIzi); rev++; }, { on: (G.diz || 0) === i, d: DIZD[i], ic: DIZI[i] }));
       if (us.some(u => !U[u.k].at) && G.blds.some(b => b.team === BEN && b.prog >= 1 && B[b.k].ev)) A('gir', 'Eve gir', 'kulube', null, () => hide(us), { d: 'En yakın boş kulübeye ya da kuleye sığın. İçeride kimse zarar görmez, yaralar iyileşir.' });
-      A('stop', 'Dur', null, null, () => us.forEach(stop), { d: 'Emri iptal et', ic: '<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/>' });
+      A('stop', 'Dur', null, null, () => emir('dur', idL(us)), { d: 'Emri iptal et', ic: '<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/>' });
     } else if (b) {
       who = `<b>${bAd(b.k)}</b><p id="live">${B[b.k].d}</p><div id="que"></div>`;
       if (b.prog >= 1) {
-        const qu = k => { if (U[k].age <= G.age && (!U[k].tech || G.tech[U[k].tech])) A('u' + k, U[k].n, k, U[k].c, () => err(enqueue(b, 'u', k)), { d: U[k].d + ` Can ${Math.round(U[k].hp * M.hp)}, saldırı ${Math.round(U[k].atk * M.atk)}.` }); };
+        const qu = k => { if (U[k].age <= G.age && (!U[k].tech || G.tech[U[k].tech])) A('u' + k, U[k].n, k, U[k].c, () => err(emir('sira', b.id, 'u', k)), { d: U[k].d + ` Can ${Math.round(U[k].hp * M.hp)}, saldırı ${Math.round(U[k].atk * M.atk)}.` }); };
         if (b.k === 'ocak') {
           if (!G.lit) A('fire', 'Ateşi yak', 'atesk', AGES[1].c, fire, { big: 1, d: 'Çakmaktaşı ve kuru ot. Her şey bununla başlar.' });
-          qu('insan'); if (G.lit) { const a = sonraki(); A('age', a.n, 'cag', a.c, () => err(enqueue(b, 'a')), { big: 1, d: a.d, why: ageBlock }); }
+          qu('insan'); if (G.lit) { const a = sonraki(); A('age', a.n, 'cag', a.c, () => err(emir('sira', b.id, 'a')), { big: 1, d: a.d, why: ageBlock }); }
         }
         if (b.k === 'avkampi') ['mizrak', 'okcu', 'kopek', 'savasci', 'demir'].forEach(qu); if (b.k === 'ahir') ['atli', 'atokcu', 'zirhli'].forEach(qu);
         if (b.k === 'tapinak') {
-          if (pillars() < 12) A('pil', 'Dikilitaş dik', 'tilki', pilCost(), () => err(enqueue(b, 'p')), { big: 1, d: `Taş kesilir, şölen verilir, üç hayvandan birini seçersin. ${pillars()}/12` });
-          qu('saman'); for (const k in RITES) A('r' + k, RITES[k].n, k, RITES[k].c, () => { if (!err(rite(k))) sfx('good'); }, { d: RITES[k].d });
+          if (pillars() < 12) A('pil', 'Dikilitaş dik', 'tilki', pilCost(), () => err(emir('sira', b.id, 'p')), { big: 1, d: `Taş kesilir, şölen verilir, üç hayvandan birini seçersin. ${pillars()}/12` });
+          qu('saman'); for (const k in RITES) A('r' + k, RITES[k].n, k, RITES[k].c, () => { if (!err(emir('rit', k))) sfx('good'); }, { d: RITES[k].d });
           if (canBury()) A('bury', 'Göm ve göç et', 'goc', null, bury, { big: 1, d: `+${herGain()} miras puanı ile yeni bir tepeye` });
         }
-        for (const k in T) if (T[k].at === b.k && T[k].age <= G.age && (!G.tech[k] || T[k].inf)) A('t' + k, T[k].n + (T[k].inf && G.tech[k] ? ' ' + (G.tech[k] + 1) : ''), k, techCost(k), () => err(enqueue(b, 't', k)), { d: T[k].d });
+        for (const k in T) if (T[k].at === b.k && T[k].age <= G.age && (!G.tech[k] || T[k].inf)) A('t' + k, T[k].n + (T[k].inf && G.tech[k] ? ' ' + (G.tech[k] + 1) : ''), k, techCost(k), () => err(emir('sira', b.id, 't', k)), { d: T[k].d });
       }
       if (isYeri(b)) {
-        A('cagir', 'İşçi çağır', 'insan', null, () => { if (!err(isciCagir(b))) { sfx('order'); rev++; } }, { big: 1, d: 'Boştaki ya da en yakın toplayıcı burada çalışmaya gelir' });
-        if (b.k === 'silahlik') for (const [k, n, d] of [['', 'Sırayla yap', 'Usta hangisi azsa onu yapar'], ['mizrak', 'Mızrak yap', '20 odun ve 4 çakmaktaşından bir mızrak'], ['ok', 'Ok yap', '16 odun ve 4 çakmaktaşından 20 ok']]) A('ur' + k, n, null, null, () => { if (k) b.ur = k; else delete b.ur; rev++; }, { on: (b.ur || '') === k, d, ic: k ? IC[k] : IC.mizrak + '<path stroke="#d9b87c" stroke-width="2.4" stroke-linecap="round" d="M4 4l15 15"/>' });
+        A('cagir', 'İşçi çağır', 'insan', null, () => { if (!err(emir('isci', b.id))) { sfx('order'); rev++; } }, { big: 1, d: 'Boştaki ya da en yakın toplayıcı burada çalışmaya gelir' });
+        if (b.k === 'silahlik') for (const [k, n, d] of [['', 'Sırayla yap', 'Usta hangisi azsa onu yapar'], ['mizrak', 'Mızrak yap', '20 odun ve 4 çakmaktaşından bir mızrak'], ['ok', 'Ok yap', '16 odun ve 4 çakmaktaşından 20 ok']]) A('ur' + k, n, null, null, () => { emir('ur', b.id, k); rev++; }, { on: (b.ur || '') === k, d, ic: k ? IC[k] : IC.mizrak + '<path stroke="#d9b87c" stroke-width="2.4" stroke-linecap="round" d="M4 4l15 15"/>' });
       }
-      if (b.prog >= 1 && b.k === 'ocak' && G.lit && suVar) A('sug', 'Su getir', null, null, () => { if (!err(suyaYolla())) sfx('order'); }, { d: 'Bir toplayıcı dereden ocağa su taşır', ic: IC.su });
+      if (b.prog >= 1 && b.k === 'ocak' && G.lit && suVar) A('sug', 'Su getir', null, null, () => { if (!err(emir('su'))) sfx('order'); }, { d: 'Bir toplayıcı dereden ocağa su taşır', ic: IC.su });
       if (b.prog >= 1 && B[b.k].drop) A('kil', 'Kiler', null, null, kiler, { d: 'Bütün stoklar ve klanın mutluluğu', ic: IC.un });
-      if (B[b.k].ev && inside(b).length) A('cik', `Dışarı çıkar (${inside(b).length})`, 'insan', null, () => { goOut(b); rev++; }, { big: 1, d: 'Herkes çıkar, işçiler işine döner' });
-      if (b.k !== 'ocak') A('del', 'Yık', null, null, () => { ui.sel.clear(); const c = B[b.k].c || {}; for (const r in c) ver(r, Math.round(c[r] * .4)); rmBld(b); addFx({ t: 'puff', x: b.x + b.s / 2, y: b.y + b.s / 2, r: 50 }); }, { sure: 1, d: 'Yapıyı kaldırır, maliyetin %40’ı geri gelir', ic: '<path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>' });
+      if (B[b.k].ev && inside(b).length) A('cik', `Dışarı çıkar (${inside(b).length})`, 'insan', null, () => { emir('cik', b.id); rev++; }, { big: 1, d: 'Herkes çıkar, işçiler işine döner' });
+      if (b.k !== 'ocak') A('del', 'Yık', null, null, () => { ui.sel.clear(); emir('yik', b.id); }, { sure: 1, d: 'Yapıyı kaldırır, maliyetin %40’ı geri gelir', ic: '<path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>' });
     } else if (one) who = `<b>${one.b ? bAd(one.k) : U[one.k].n}</b>${G.kl && klan(one.team) ? `<p>${nokta(one.team)}${esc(kAd(one.team))}, ${dost(one.team, BEN) ? 'müttefik' : 'rakip'}</p>` : ''}<p id="live"></p>`;
     $('panel').hidden = !who; $('who').innerHTML = who;
     $('acts').innerHTML = acts.map((a, i) => `<button class="act ${a.big ? 'big' : ''} ${a.on ? 'on' : ''}" data-i="${i}">${a.img ? `<img alt="" src="${icon(a.img)}">` : `<svg viewBox="0 0 24 24">${a.ic}</svg>`}<span>${a.n}</span>${a.c ? cost(a.c) : ''}<kbd>${(KEYS[i] || '').toUpperCase()}</kbd></button>`).join('');
@@ -361,7 +362,7 @@ function panel() {
   }
 }
 $('acts').onclick = e => { const b = e.target.closest('.act'); if (b) act(+b.dataset.i, b); };
-$('who').onclick = e => { const q = e.target.closest('[data-q]'), b = selB(); if (q && b) { dequeue(b, +q.dataset.q); rev++; panel(); } };
+$('who').onclick = e => { const q = e.target.closest('[data-q]'), b = selB(); if (q && b) { emir('iptal', b.id, +q.dataset.q); rev++; panel(); } };
 function act(i, el) { const a = acts[i]; if (!a) return; hideTip(); if (a.why && err(a.why())) return; if (a.sure && el && !el.dataset.s) { el.dataset.s = 1; el.querySelector('span').textContent = 'Emin misin?'; return; } sfx('click'); a.run(); panel(); }
 const hideTip = () => { $('tip').style.display = 'none'; };
 $('acts').addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const b = e.target.closest('.act'); if (!b) return; const a = acts[b.dataset.i], w = a.why && a.why(), t = $('tip'); t.innerHTML = `<b>${a.n}</b>${a.d || ''}${w ? `<br><b>${w}</b>` : ''}`; t.style.display = 'block'; const r = b.getBoundingClientRect(); t.style.left = clamp(r.left, 8, W - 270) + 'px'; t.style.top = r.top - t.offsetHeight - 8 + 'px'; });
@@ -412,12 +413,13 @@ function hud() {
   $('bPause').innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor">${paused ? '<path d="M6 4l14 8-14 8z"/>' : '<path d="M5 4h5v16H5zM14 4h5v16h-5z"/>'}</svg>`; $('bPause').classList.toggle('on', paused);
 }
 $('res').onpointerdown = e => { if (e.target.closest('[data-k]') && started && !modalOpen) { e.preventDefault(); sfx('click'); kiler(); } }; $('res').onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-k]')) { e.preventDefault(); e.stopPropagation(); kiler(); } };
-const setPause = v => { paused = v; hud(); if (v) say('Duraklatıldı. Emir vermeye devam edebilirsin.', 0, 1800); };
-$('bPause').onclick = () => setPause(!paused); $('bSpeed').onclick = () => { speed = speed === 3 ? 1 : speed + 1; $('bSpeed').textContent = speed + '×'; $('bSpeed').classList.toggle('on', speed > 1); };
+const saatYaz = (p, h) => { paused = p; speed = h; mac.p = p ? 1 : 0; mac.h = h; $('bSpeed').textContent = speed + '×'; $('bSpeed').classList.toggle('on', speed > 1); hud(); };
+const setPause = v => { if (macAc()) return emir('saat', v, speed); paused = v; hud(); if (v) say('Duraklatıldı. Emir vermeye devam edebilirsin.', 0, 1800); };
+$('bPause').onclick = () => setPause(!paused); $('bSpeed').onclick = () => { const h = speed === 3 ? 1 : speed + 1; if (macAc()) return emir('saat', paused, h); speed = h; $('bSpeed').textContent = speed + '×'; $('bSpeed').classList.toggle('on', speed > 1); };
 $('bDunya').onclick = dunya; $('bMenu').onclick = () => menu(); let idleI = 0;
 function nextIdle() { const a = G.units.filter(u => u.k === 'insan' && u.team === BEN && u.st === 'idle'); if (!a.length) return; const u = a[idleI++ % a.length]; select([u.id]); go(u.x, u.y); }
 const army = () => { const a = G.units.filter(u => u.team === BEN && U[u.k].mil); if (a.length) select(a.map(u => u.id)); };
-$('bIdle').onclick = nextIdle; $('bAuto').onclick = () => { G.auto = !G.auto; hud(); say(G.auto ? 'Boştakiler kendiliğinden işe gidecek' : 'Boştakiler senden emir bekleyecek', 0, 2200); }; $('bArmy').onclick = army; $('bBox').onclick = () => { boxMode = !boxMode; $('bBox').classList.toggle('on', boxMode); };
+$('bIdle').onclick = nextIdle; $('bAuto').onclick = () => { emir('ayar', 'auto', !G.auto); hud(); say(G.auto ? 'Boştakiler kendiliğinden işe gidecek' : 'Boştakiler senden emir bekleyecek', 0, 2200); }; $('bArmy').onclick = army; $('bBox').onclick = () => { boxMode = !boxMode; $('bBox').classList.toggle('on', boxMode); };
 
 // ---- girdi ----
 let coarse = matchMedia('(pointer:coarse)').matches; const C = $('cv'), ptr = new Map(); let drag = null, pinch = 0, lastTap = [0, 0], keys = new Set();
@@ -433,25 +435,27 @@ function pickAt(sx, sy) {
 }
 function command(sx, sy) {
   const us = selU(), p = pickAt(sx, sy), [x, y] = toTile(sx, sy), b = selB();
-  if (b) { if (!inb(x | 0, y | 0)) return; b.ra = p.n !== undefined ? [p.n % N + .5, (p.n / N | 0) + .5] : [x, y]; b.rr = p.n !== undefined ? NODE[G.node[p.n].t].r : null; addFx({ t: 'ping', x, y }); sfx('order'); return; }
+  if (b) { if (!inb(x | 0, y | 0)) return; const ra = p.n !== undefined ? [p.n % N + .5, (p.n / N | 0) + .5] : [x, y]; emir('hedef', b.id, ...ra, p.n); if (mac.misafir) b.ra = ra; addFx({ t: 'ping', x, y }); sfx('order'); return; }
   if (!us.length) return; sfx('order');
-  const v = us.filter(u => u.k === 'insan'), o = us.filter(u => u.k !== 'insan'), mv = a => a.length && yuru(a, clamp(x, .5, N - .5), clamp(y, .5, N - .5)).forEach(yerIzi), t = p.u || p.b;
-  if (t && !dost(t.team, BEN)) { us.forEach(u => oAttack(u, t)); addFx({ t: 'ping', x: t.b ? t.x + t.s / 2 : t.x, y: t.b ? t.y + t.s / 2 : t.y, c: '#ff5a3c' }); return; }
+  const v = us.filter(u => u.k === 'insan'), o = us.filter(u => u.k !== 'insan'), mv = a => a.length && emir('yuru', idL(a), x, y).forEach(yerIzi), t = p.u || p.b;
+  if (t && !dost(t.team, BEN)) { emir('vur', idL(us), t.id); addFx({ t: 'ping', x: t.b ? t.x + t.s / 2 : t.x, y: t.b ? t.y + t.s / 2 : t.y, c: '#ff5a3c' }); return; }
   if (p.b && p.b.team !== BEN) { mv(us); addFx({ t: 'ping', x, y }); return; }   // müttefik yapısı: yanına yürü
   if (p.b) {
     addFx({ t: 'ping', x: p.b.x + p.b.s / 2, y: p.b.y + p.b.s / 2 });
-    if (B[p.b.k].ev && p.b.prog >= 1) { const fix = p.b.hp < maxHp(p.b) - 1 ? v : []; fix.forEach(u => oBuild(u, p.b)); hide(us.filter(u => !fix.includes(u) && !U[u.k].at), p.b); mv(us.filter(u => U[u.k].at)); return; }
+    if (B[p.b.k].ev && p.b.prog >= 1) { const fix = p.b.hp < maxHp(p.b) - 1 ? v : []; if (fix.length) emir('onar', idL(fix), p.b.id); hide(us.filter(u => !fix.includes(u) && !U[u.k].at), p.b); mv(us.filter(u => U[u.k].at)); return; }
     mv(o); if (!v.length) return;
-    if (p.b.prog < 1 || p.b.hp < maxHp(p.b) - 1) v.forEach(u => oBuild(u, p.b)); else if (isYeri(p.b)) { let n = B[p.b.k].is.n - calisan(p.b), dolu = 0; for (const u of v) if (u.g && u.g.b === p.b.id) continue; else if (n-- > 0) oGather(u, { b: p.b.id }); else dolu++; if (dolu) say(`${bAd(p.b.k)}: ${B[p.b.k].is.n} kişi çalışabilir`, 0, 2200); } else if (B[p.b.k].drop && v.some(u => u.ca > 0)) v.forEach(u => { if (u.ca > 0) { stop(u); u.st = 'ret'; } }); else mv(v); return;
+    if (p.b.prog < 1 || p.b.hp < maxHp(p.b) - 1) emir('onar', idL(v), p.b.id); else if (isYeri(p.b)) { const n = Math.max(0, B[p.b.k].is.n - calisan(p.b)), L = v.filter(u => !(u.g && u.g.b === p.b.id)), dolu = L.length > n; if (n) emir('topla', idL(L.slice(0, n)), { b: p.b.id }); if (dolu) say(`${bAd(p.b.k)}: ${B[p.b.k].is.n} kişi çalışabilir`, 0, 2200); } else if (B[p.b.k].drop && v.some(u => u.ca > 0)) emir('don', idL(v)); else mv(v); return;
   }
-  if (p.n !== undefined && v.length) { v.forEach((u, i) => { let c = p.n; if (i > 2) { const k = nearNode(p.n % N, p.n / N | 0, n => n.t === G.node[p.n].t, 4, p.n); if (k >= 0 && i % 2) c = k; } oGather(u, { n: c }); }); addFx({ t: 'ping', x: p.n % N + .5, y: (p.n / N | 0) + .5, c: '#ffd25e' }); mv(o); return; }
-  const sc = inb(x | 0, y | 0) ? ix(x | 0, y | 0) : -1; if (v.length && sc >= 0 && G.exp[sc] && suKare(sc)) { v.forEach(u => oGather(u, { s: sc })); addFx({ t: 'ping', x, y, c: '#8fdcf0' }); mv(o); return; }
+  if (p.n !== undefined && v.length) { emir('topla', idL(v), { n: p.n }); addFx({ t: 'ping', x: p.n % N + .5, y: (p.n / N | 0) + .5, c: '#ffd25e' }); mv(o); return; }
+  const sc = inb(x | 0, y | 0) ? ix(x | 0, y | 0) : -1; if (v.length && sc >= 0 && G.exp[sc] && suKare(sc)) { emir('topla', idL(v), { s: sc }); addFx({ t: 'ping', x, y, c: '#8fdcf0' }); mv(o); return; }
   mv(us); addFx({ t: 'ping', x, y });
 }
-const hide = (us, b) => { const n = us.length && shelter(us, b); if (n) say(n === us.length ? 'Evlerde boş yer yok' : `${n} kişiye yer kalmadı`, 1); };
+const hide = (us, b) => { const n = us.length && emir('gir', idL(us), b ? b.id : 0); if (n) say(n === us.length ? 'Evlerde boş yer yok' : `${n} kişiye yer kalmadı`, 1); };
 function ghostAt(x, y) { const s = B[placing].s; ui.ghost = { k: placing, x: Math.round(x - s / 2), y: Math.round(y - s / 2) }; }
 function cancelPlace() { if (placing) { placing = null; ui.ghost = null; rev++; } }
-function putDown() { const g = ui.ghost, b = place(g.k, g.x, g.y, selU().filter(u => u.k === 'insan')); if (err(b)) return; sfx('built'); if (!B[g.k].multi || !can(B[g.k].c)) cancelPlace(); }
+// misafirin kurduğu yapı haberle gelir; o arada aynı yere ikinci kez yollanmaz
+let sonKur = ''; const kurDene = (g, us) => { if (mac.misafir) { if (!canPlace(g.k, g.x, g.y)) return 'Buraya kurulamaz'; if (!can(B[g.k].c)) return 'Kaynak yetmiyor'; } return emir('yer', g.k, g.x, g.y, idL(us)); };
+function putDown() { const g = ui.ghost, b = kurDene(g, selU().filter(u => u.k === 'insan')); if (err(b)) return; sfx('built'); if (!B[g.k].multi || !can(B[g.k].c)) cancelPlace(); }
 function tap(sx, sy, type, shift) {
   if (placing) { const [x, y] = toTile(sx, sy); if (type === 'mouse') { ghostAt(x, y); putDown(); } else { const o = ui.ghost; ghostAt(x, y); if (o && Math.abs(o.x - ui.ghost.x) < 2 && Math.abs(o.y - ui.ghost.y) < 2) { ui.ghost = o; putDown(); } } return; }
   const p = pickAt(sx, sy), n = performance.now(), dbl = n - lastTap[0] < 330 && p.u && p.u.id === lastTap[1]; lastTap = [n, p.u ? p.u.id : 0];
@@ -470,7 +474,7 @@ C.addEventListener('pointermove', e => {
   if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, d / pinch); pinch = d; return; }
   if (e.pointerType === 'mouse') { if (placing) { const [x, y] = toTile(e.clientX, e.clientY); ghostAt(x, y); } else { const p = pickAt(e.clientX, e.clientY); ui.hov = p.n === undefined ? -1 : p.n; C.style.cursor = p.u || p.b || p.n !== undefined ? 'pointer' : 'default'; } }
   if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.on && Math.hypot(dx, dy) > (coarse ? 10 : 5)) drag.on = true; if (!drag.on) return;
-  if (drag.wall) { const g = ui.ghost; if (g && canPlace(g.k, g.x, g.y) && can(B[g.k].c)) { const b = place(g.k, g.x, g.y, []); if (b.id) { const v = selU().filter(u => u.k === 'insan' && u.st !== 'build'); v.forEach(u => oBuild(u, b)); } else { err(b); drag = null; } } }
+  if (drag.wall) { const g = ui.ghost; if (g && canPlace(g.k, g.x, g.y) && can(B[g.k].c) && sonKur !== g.k + g.x + ',' + g.y) { sonKur = g.k + g.x + ',' + g.y; if (err(kurDene(g, selU().filter(u => u.k === 'insan' && u.st !== 'build')))) drag = null; } }
   else if (drag.pan) { cam.x = drag.cx - dx / cam.z; cam.y = drag.cy - dy / cam.z; clampCam(); } else if (!placing) ui.box = [drag.x, drag.y, e.clientX, e.clientY];
 });
 function up(e) {
@@ -497,51 +501,84 @@ addEventListener('keyup', e => keys.delete(e.key.toLowerCase())); addEventListen
 let cloud = null, cloudOk = false, cloudRead = false, saveInfo = 'Henüz kaydedilmedi', busy = false; const KEY = 'tt-save', KEYS2 = 'tt-savas';
 async function initCloud() { try { if (!window.claude?.use) return null; const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]); if (!db || !user) return null; const id = await user.id(); if (!id) return null; cloud = db.doc(`data/users/${id}/save`); const s = await cloud.get(); cloudRead = true; if (!s.exists) return null; return s.data().s || null; } catch { return null; } }
 async function persist(remote) {
-  if (!started || G.over) return; if (G.kl) { store.set(KEYS2, G.bitti || G.kl[YER].oldu ? '' : savasYaz()); return; } const s = save(); store.set(KEY, s); const h = new Date().toLocaleTimeString('tr', { hour: '2-digit', minute: '2-digit' }); saveInfo = `${h}, bu tarayıcıda`;
+  if (!started || G.over || mac.misafir) return; if (G.kl) { store.set(KEYS2, G.bitti || (G.kl[YER].oldu && !mac.kur) ? '' : savasYaz()); return; } const s = save(); store.set(KEY, s); const h = new Date().toLocaleTimeString('tr', { hour: '2-digit', minute: '2-digit' }); saveInfo = `${h}, bu tarayıcıda`;
   if (remote && cloud && cloudOk && !busy) { busy = true; try { await cloud.set({ s, at: Date.now() }); saveInfo = `${h}, hesabında`; } catch { } busy = false; }
 }
 setInterval(() => persist(false), 15000); setInterval(() => { if (playing()) persist(true); }, 90000);
-document.addEventListener('visibilitychange', () => { if (document.hidden) persist(true); }); addEventListener('pagehide', () => persist(false));
+document.addEventListener('visibilitychange', () => { if (document.hidden) persist(true); }); addEventListener('pagehide', () => { persist(false); if (mac.kur) macYolla({ t: 'kapandi' }); });
 const hot = window.claude?.hot; try { hot?.snapshot?.(() => started && !G.kl ? { s: save() } : {}); } catch { }
 
 // ---- döngü ----
 let last = 0, acc = 0, hudT = 0, known = false;
 function begin() { CES.length = 0; started = true; ui.sal = []; ui.sel.clear(); paused = false; buildGround(); fogUpdate(); go(HX + .5, HY + .5); cam.z = W < 600 ? .95 : 1.25; rev++; hud(); panel(); drawMini($('mini'), ui.sal); persist(true); }
+function adim(n) {
+  const dt = Math.min(.1, Math.max(0, n - last) / 1000); last = n;
+  if (playing()) { acc += dt * speed; let i = 0; while (acc >= .05 && i++ < 8) { tick(.05); acc -= .05; if (modalOpen && !macAc()) { acc = 0; break; } } if (i >= 8) acc = 0; } return dt;
+}
+// canlı maçta sekme arkada kalsa da kuranın oyunu yürür: işçi zamanlayıcısı kısılmaz
+let zamanci = null, vurus = 0; const vur50 = () => { if (!macAc()) return; if (document.hidden && mac.kur && started) adim(performance.now()); if (++vurus % 5 === 0) macNabiz(); };
+function zamanAc() { if (zamanci) return; try { zamanci = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)']))); zamanci.onmessage = vur50; zamanci.onerror = () => { zamanci = setInterval(vur50, 50); }; } catch { zamanci = setInterval(vur50, 50); } }
 function frame(n) {
-  requestAnimationFrame(frame); if (!started) { last = n; return; } quality(n - last); const dt = Math.min(.1, (n - last) / 1000); last = n;
-  if (playing()) { acc += dt * speed; let i = 0; while (acc >= .05 && i++ < 8) { tick(.05); acc -= .05; if (modalOpen) { acc = 0; break; } } if (i >= 8) acc = 0; }
+  requestAnimationFrame(frame); if (!started) { last = n; return; } quality(n - last); const dt = adim(n);
   if (keys.size) { const v = 900 * dt / cam.z; if (keys.has('arrowleft')) cam.x -= v; if (keys.has('arrowright')) cam.x += v; if (keys.has('arrowup')) cam.y -= v; if (keys.has('arrowdown')) cam.y += v; clampCam(); }
   ui.al = clamp(acc / .05, 0, 1); salCiz(); draw(ui); arrow(); if (n - hudT > 200) { hudT = n; hud(); panel(); drawMini($('mini'), ui.sal); }
 }
 // ---- klan savaşı ----
-const nokta = t => `<i class="kn" style="background:${RENK[t][0]}"></i>`, sv = { n: 1, zor: 1, tk: 0, site: 0 };
+const nokta = t => `<i class="kn" style="background:${RENK[t][0]}"></i>`, sv = { n: 1, zor: 1, tk: 0, site: 0, mac: 0 };
 function savasKur() {
   const tab = (a, L, s) => `<div class="tabs sar">${L.map(([v, n]) => `<button data-a="${a}:${v}" class="${v === s ? 'on' : ''}" aria-pressed="${v === s}">${n}</button>`).join('')}</div>`;
-  modal(`<h2>Klan savaşı</h2><p>Aynı vadide başka klanlarla başlarsın. Rakip ocakları söndüren ya da on iki dikilitaşlık çemberini beş dakika koruyan kazanır. Sonsuz oyunun kaydına dokunulmaz.</p><h3>Kaç rakip?</h3>${tab('n', [[1, '1'], [2, '2'], [3, '3']], sv.n)}<h3>Rakipler</h3>${tab('zor', ZOR.map((z, i) => [i, z.n]), sv.zor)}<p>${ZOR[sv.zor].d}.</p>${sv.n === 3 ? `<h3>Takım</h3>${tab('tk', [[0, 'Herkes tek başına'], [1, 'İkiye iki']], sv.tk)}` : ''}<h3>Vadi</h3>${tab('site', SITES.map((x, i) => [i, x.n]), sv.site)}<button class="btn go" data-a="go">Savaşı başlat</button>`, {
-    n(v) { sv.n = +v; savasKur(); }, zor(v) { sv.zor = +v; savasKur(); }, tk(v) { sv.tk = +v; savasKur(); }, site(v) { sv.site = +v; savasKur(); },
-    go() { savasBasla({ site: sv.site, kl: klanlar(sv.n + 1).map((ad, i) => ({ ad, bot: i > 0, zor: sv.zor, tk: sv.n === 3 && sv.tk ? i % 2 : i })) }); }
+  modal(`<h2>Klan savaşı</h2><p>Aynı vadide başka klanlarla başlarsın. Rakip ocakları söndüren ya da on iki dikilitaşlık çemberini beş dakika koruyan kazanır. Sonsuz oyunun kaydına dokunulmaz.</p>${MAC_AC ? `<h3>Kiminle?</h3>${tab('mac', [[0, 'Bilgisayara karşı'], [1, 'Arkadaşlarla']], sv.mac)}${sv.mac ? '<p>Bir bağlantı çıkar, arkadaşına yollarsın. Boş kalan yerleri bilgisayar doldurur. Oyunu senin bilgisayarın yürütür; sen çıkarsan durur.</p>' : ''}` : ''}<h3>${sv.mac ? 'Senden başka kaç klan?' : 'Kaç rakip?'}</h3>${tab('n', [[1, '1'], [2, '2'], [3, '3']], sv.n)}<h3>${sv.mac ? 'Bilgisayar klanları' : 'Rakipler'}</h3>${tab('zor', ZOR.map((z, i) => [i, z.n]), sv.zor)}<p>${ZOR[sv.zor].d}.</p>${sv.n === 3 ? `<h3>Takım</h3>${tab('tk', [[0, 'Herkes tek başına'], [1, 'İkiye iki']], sv.tk)}` : ''}<h3>Vadi</h3>${tab('site', SITES.map((x, i) => [i, x.n]), sv.site)}<button class="btn go" data-a="go">${sv.mac ? 'Odayı aç' : 'Savaşı başlat'}</button>`, {
+    mac(v) { sv.mac = +v; savasKur(); }, n(v) { sv.n = +v; savasKur(); }, zor(v) { sv.zor = +v; savasKur(); }, tk(v) { sv.tk = +v; savasKur(); }, site(v) { sv.site = +v; savasKur(); },
+    go() { const kl = klanlar(sv.n + 1).map((ad, i) => ({ ad, bot: i > 0, zor: sv.zor, tk: sv.n === 3 && sv.tk ? i % 2 : i })); if (sv.mac) return odaKur(kl); savasBasla({ site: sv.site, kl }); }
   });
 }
 const klanlar = n => { const a = [...AD1].sort(() => Math.random() - .5), b = [...AD2].sort(() => Math.random() - .5); return Array.from({ length: n }, (_, i) => `${a[i]} ${b[i]}`); };
-function savasBasla(cfg) { yeniSavas(cfg); G.tut = -1; onClose = null; $('title').hidden = true; close(); ac(); begin(); const r = KLAR.filter(k => !dost(k.t, YER)).map(k => k.ad).join(', '); say(`Vadide ${KLAR.length} klan var. Rakiplerin: ${r}`, 0, 7000); }
+function savasBasla(cfg, canli) { yeniSavas(cfg); G.tut = -1; onClose = null; $('title').hidden = true; close(); ac(); if (canli) macBasla(); begin(); saatYaz(false, canli ? 1 : speed); const r = KLAR.filter(k => !dost(k.t, YER)).map(k => k.ad).join(', '); say(`Vadide ${KLAR.length} klan var. Rakiplerin: ${r}`, 0, 7000); }
 function savasDon() {
   modal(`<h2>Yarım kalan savaş</h2><p>Kaldığın yerden sürdürebilir ya da yeni bir savaş kurabilirsin.</p><button class="btn go" data-a="don">Savaşa dön</button><button class="btn mid" data-a="yeni">Yeni savaş kur</button>`, {
-    don() { try { savasOku(store.get(KEYS2)); } catch { store.set(KEYS2, ''); say('Savaş kaydı açılamadı', 1); return savasKur(); } $('title').hidden = true; close(); ac(); begin(); if (G.pend) totems(); }, yeni: savasKur
+    don() { let j; try { j = savasOku(store.get(KEYS2)); } catch { store.set(KEYS2, ''); say('Savaş kaydı açılamadı', 1); return savasKur(); } $('title').hidden = true; close(); ac(); if (j.mac && MAC_AC && /^[a-z0-9]{10}$/.test(j.mac.oda) && Array.isArray(j.mac.k)) { zamanAc(); macDevam(j.mac); } begin(); saatYaz(false, 1); if (mac.kur) say('Oda yeniden açık. Arkadaşların aynı bağlantıyla dönebilir.', 0, 7000); if (G.pend) totems(); }, yeni: savasKur
   });
 }
+// ---- canlı maç ----
+const macAdres = () => (location.protocol === 'file:' ? 'https://www.gultekinunal.com/tas-tepeler/' : location.href.split(/[?#]/)[0]) + '#mac=' + mac.oda;
+const odaListe = (L, ben) => L.map(k => `<div class="row"><div><b>${nokta(k.t)}${esc(k.ad)}</b><span>${k.id && k.id === ben || (k.kur && !ben) ? 'Sen' : k.kur ? 'Oyunu kuran' : k.id ? 'Katıldı' : 'Boş: kimse gelmezse bilgisayar oynar'}${sv.tkm ? `, ${k.tk % 2 ? 'ikinci' : 'birinci'} takım` : ''}</span></div></div>`).join('');
+function odaKur(kl) { zamanAc(); mac.cfg = { site: sv.site, zor: sv.zor }; macOdaAc(kl.map((k, i) => ({ t: TKM[i], ad: k.ad, tk: k.tk, zor: k.zor, kur: i === 0, id: '', son: 0 }))); mac.cfg = { site: sv.site, zor: sv.zor }; sv.tkm = sv.n === 3 && sv.tk; sv.bag = 0; lobi(); }
+function lobi() {
+  if (!mac.kur || mac.oyun) return; const n = mac.koltuk.filter(k => k.id).length, u = macAdres();
+  modal(`<h2>Canlı maç odası</h2><p>${sv.bag ? 'Bağlantıyı arkadaşlarına yolla. Açan herkes boş bir klana oturur.' : 'Sunucuya bağlanılıyor…'}</p><input class="bagl" readonly value="${esc(u)}" aria-label="Oda bağlantısı"><button class="btn mid" data-a="kop">Bağlantıyı kopyala</button>${navigator.share ? '<button class="btn mid" data-a="pay">Paylaş</button>' : ''}${odaListe(mac.koltuk)}<button class="btn go" data-a="go">${n ? 'Savaşı başlat' : 'Kimseyi beklemeden başlat'}</button><button class="btn mid" data-a="vaz">Odayı kapat</button>`, {
+    async kop(v, b) { try { await navigator.clipboard.writeText(u); b.textContent = 'Kopyalandı'; } catch { MB.querySelector('.bagl').select(); b.textContent = 'Seçildi, elle kopyala'; } },
+    pay() { navigator.share({ title: 'Taş Tepeler', text: 'Aynı vadide savaşalım mı?', url: u }).catch(() => { }); },
+    vaz() { macKapat(1); close(); }, go() { savasBasla({ site: mac.cfg.site, kl: mac.koltuk.map(k => ({ ad: k.ad, bot: !k.kur && !k.id, zor: k.zor, tk: k.tk })) }, 1); }
+  }, 1);
+}
+function davet(oda) {
+  modal(`<h2>Canlı maça çağrıldın</h2><p>Bir arkadaşın seni aynı vadide klan savaşına çağırıyor. Kendi klanını sen yönetirsin; amaç rakip ocakları söndürmek ya da on iki dikilitaşlık çemberini beş dakika korumak.</p><p>Kendi oyununun kaydına dokunulmaz.</p><button class="btn go" data-a="kat">Katıl</button><button class="btn mid" data-a="vaz">Şimdi değil</button>`, { kat() { ac(); zamanAc(); macKatil(oda); bekleme('Odaya bağlanılıyor…'); }, vaz() { macSil(); close(); nav(store.get(KEY)); } }, 1);
+}
+let bekliyor = 0; const macSil = () => { if (/^#mac=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); };
+function bekleme(s, L) { modal(`<h2>Canlı maç</h2><p>${s}</p>${L || ''}<button class="btn mid" data-a="cik">Ayrıl</button>`, { cik() { if (started) return basaDon(); macKapat(1); close(); nav(store.get(KEY)); } }, 1); bekliyor = 1; }
+Object.assign(MACUI, {
+  saat(p, h) { const ad = kAd(BEN), d = p !== paused ? `${ad} ${p ? 'oyunu duraklattı' : 'oyunu sürdürdü'}` : h !== speed ? `${ad} hızı ${h}× yaptı` : ''; saatYaz(p, h); if (d) duyur(() => [d + '.', 0]); },
+  lobi, durum(ok) { if (mac.kur && !mac.oyun) { sv.bag = ok; lobi(); } else if (started && mac.kur) say(ok ? 'Sunucuyla bağlantı kuruldu.' : 'Sunucuyla bağlantı koptu, yeniden deneniyor.', !ok); else if (mac.misafir && !ok && !(started && G.bitti)) bekleme('Bağlantı koptu, yeniden deneniyor. Bu sırada klanını bilgisayar sürdürür.'); },
+  oda(m) { if (started && mac.var) return; sv.tkm = Array.isArray(m.kl) && m.kl.length === 4 && m.kl[2].tk === m.kl[0].tk; if (!mac.var) bekleme(m.oyun ? 'Savaş yükleniyor…' : `Odadasın. ${esc(SITES[m.cfg?.site]?.n || '')} vadisinde savaşı kuran başlatacak.`, odaListe((m.kl || []).filter(k => RENK[k.t]), mac.id)); },
+  yok(n) { macKapat(); started = false; bekleme({ surum: 'Oyun sürümleriniz farklı. İkiniz de sayfayı yenileyip yeniden deneyin.', basladi: 'Bu savaş sensiz başlamış. Arkadaşından yeni bir oda açmasını iste.', dolu: 'Bu odada boş yer kalmamış.' }[n] || 'Odaya girilemedi.'); macSil(); },
+  basla(once) { if (bekliyor) { bekliyor = 0; modal.locked = false; const f = started; started = false; close(); started = f; } $('title').hidden = true; if (once) { rev++; fogUpdate(); return; } G.tut = -1; begin(); if (!G.kl[YER].oldu) say(`Klanın: ${kAd(YER)}. Rengin ${RENK[YER][1].toLocaleLowerCase('tr')}.`, 0, 7000); if (G.pend) totems(); },
+  geldi(m) { if (bekliyor && started) { bekliyor = 0; modal.locked = false; close(); } if (!!m.p !== paused || m.h !== speed) saatYaz(!!m.p, m.h); },
+  bekle(n) { if (started && !G.bitti) bekleme(n === 'kapandi' ? 'Oyunu kuran ayrıldı, savaş durdu. Geri dönerse kaldığı yerden sürer.' : 'Kurandan haber gelmiyor, bekleniyor. Bağlantısı düzelince savaş sürer.'); else if (!started) bekleme('Oyunu kuran odayı kapattı.'); },
+  olay(t, x) { if (t === 'hata') return err(x); if (t === 'age') { const [b, a] = x; if (!AGES[a] || !G.kl[b]) return; if (b === YER) olay('age', a); else say(`${kAd(b)}: ${AGES[a].n}`, 0, 4000); return; } if (t === 'tech' && !Object.hasOwn(T, x)) return; if ((t === 'die' || t === 'fx') && x.team !== YER && !G.vis[ix(x.x | 0, x.y | 0)]) return ui.sel.delete(x.id); olay(t, x); },
+});
 function savasHud() {
-  const f = s => `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`, h = KLAR.map(k => `<button class="kls ${k.oldu ? 'yok' : ''}" data-kl="${k.t}">${nokta(k.t)}<b>${esc(k.ad)}${k.t === YER ? ' (sen)' : ''}</b><span>${k.oldu ? 'Ocağı söndü' : k.G.kut ? `Çember tamam, ${f(k.G.kut)} kaldı` : `${AGES[k.G.age].n}, ${k.G.tot.length} taş${k.t !== YER && dost(k.t, YER) ? ', müttefik' : ''}`}</span></button>`).join('');
+  const f = s => `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`, h = KLAR.map(k => `<button class="kls ${k.oldu ? 'yok' : ''}" data-kl="${k.t}">${nokta(k.t)}<b>${esc(k.ad)}${k.t === YER ? ' (sen)' : ''}</b><span>${k.oldu ? 'Ocağı söndü' : k.kop ? 'Bağlantısı koptu, bilgisayarda' : k.G.kut ? `Çember tamam, ${f(k.G.kut)} kaldı` : `${AGES[k.G.age].n}, ${k.G.tot.length} taş${k.t !== YER && dost(k.t, YER) ? ', müttefik' : ''}`}</span></button>`).join('');
   if ($('quest').dataset.s !== h) { $('quest').innerHTML = h; $('quest').dataset.s = h; }
 }
-const savasMenu = () => `<div class="row"><div><b>Müzik</b><span>Gündüz, gece ve akın için ayrı parça</span></div><button data-a="muz">${['Kapalı', 'Kısık', 'Açık'][mz.v]}</button></div><div class="row"><div><b>Sesler</b><span>Balta, kazma, ok, dere, ateş, kuşlar ve gece</span></div><button data-a="snd">${snd.on ? 'Açık' : 'Kapalı'}</button></div><div class="row"><div><b>Boştakiler iş bulsun</b><span>Boş kalan toplayıcı en çok gereken kaynağa gider</span></div><button data-a="auto">${G.auto ? 'Açık' : 'Kapalı'}</button></div><div class="row"><div><b>Kendiliğinden savunma</b><span>Boştaki savaşçılar merkeze saldırana koşar, işçiler kaçıp eve sığınır</span></div><button data-a="sav">${G.sav === 0 ? 'Kapalı' : 'Açık'}</button></div><div class="row"><div><b>Kaydet ve çık</b><span>Savaş bu tarayıcıda bekler</span></div><button data-a="bas">Çık</button></div><div class="row"><div><b>Teslim ol</b><span>Bu savaş silinir</span></div><button data-a="teslim">Teslim ol</button></div>`;
+const savasMenu = () => `<div class="row"><div><b>Müzik</b><span>Gündüz, gece ve akın için ayrı parça</span></div><button data-a="muz">${['Kapalı', 'Kısık', 'Açık'][mz.v]}</button></div><div class="row"><div><b>Sesler</b><span>Balta, kazma, ok, dere, ateş, kuşlar ve gece</span></div><button data-a="snd">${snd.on ? 'Açık' : 'Kapalı'}</button></div><div class="row"><div><b>Boştakiler iş bulsun</b><span>Boş kalan toplayıcı en çok gereken kaynağa gider</span></div><button data-a="auto">${G.auto ? 'Açık' : 'Kapalı'}</button></div><div class="row"><div><b>Kendiliğinden savunma</b><span>Boştaki savaşçılar merkeze saldırana koşar, işçiler kaçıp eve sığınır</span></div><button data-a="sav">${G.sav === 0 ? 'Kapalı' : 'Açık'}</button></div><div class="row"><div><b>${mac.misafir ? 'Ayrıl' : 'Kaydet ve çık'}</b><span>${mac.misafir ? 'Klanını bilgisayar sürdürür, aynı bağlantıyla dönersin' : mac.kur ? 'Savaş herkes için durur, sen dönünce sürer' : 'Savaş bu tarayıcıda bekler'}</span></div><button data-a="bas">Çık</button></div><div class="row"><div><b>Teslim ol</b><span>${macAc() ? 'Ocağın söner, savaş ötekilerle sürer' : 'Bu savaş silinir'}</span></div><button data-a="teslim">Teslim ol</button></div>`;
 const savasYardim = '<div class="row"><div><b>Klan savaşı: nasıl kazanılır</b><span>Rakip ocakları söndür ya da on iki dikilitaşı dikip tapınağını beş dakika koru. Çember çağla büyür: Dikilitaş çağında 4, sonraki her çağda 2 taş daha. Ocağı sönen klan dağılır, ambarının üçte biri yıkana kalır.</span></div></div><div class="row"><div><b>Klan savaşı: saldırı</b><span>Savaşçıları seçip rakibin yapısına sağ tıkla ya da dokun. Kapıdan yalnız sahibi ve müttefiki geçer; yol kapalıysa savaşçılar suru döver. Ambara ve stok alanına vuran, malın bir kısmını kendi klanına taşır.</span></div></div>';
 const tablo = () => `<div class="nd">${KLAR.map(k => `<p><span>${nokta(k.t)}${esc(k.ad)}${k.t === YER ? ' (sen)' : ''}</span><b>${AGES[k.G.age].n}, ${k.G.tot.length} taş, ${k.G.st.kill} öldürdü, ${k.G.st.lost} kaybetti</b></p>`).join('')}</div>`;
 function savasSonu(b) {
-  store.set(KEYS2, ''); const iyi = b.tk === TAKIM[YER], ad = KLAR.filter(k => TAKIM[k.t] === b.tk).map(k => k.ad).join(' ve '); sfx(iyi ? 'age' : 'raid'); onClose = null;
-  modal(`<h2>${iyi ? 'Vadi senin' : 'Savaş bitti'}</h2><p>${iyi ? b.neden === 'cember' ? 'Çember beş dakika ayakta kaldı. Öbür klanlar taşların önünde diz çöktü.' : 'Vadide yanan son ocak senin.' : b.neden === 'cember' ? `${esc(ad)} çemberini korudu ve vadiyi aldı.` : `Vadide yanan son ocak ${esc(ad)} klanının.`} Savaş ${Math.round(b.t / 60)} dakika sürdü.</p>${tablo()}<button class="btn go" data-a="yeni">Yeni savaş</button><button class="btn mid" data-a="bas">Giriş ekranı</button>`, { yeni() { basaDon(); savasKur(); }, bas: basaDon }, 1);
+  if (!mac.misafir) store.set(KEYS2, ''); macSil(); const iyi = b.tk === TAKIM[YER], ad = KLAR.filter(k => TAKIM[k.t] === b.tk).map(k => k.ad).join(' ve '); sfx(iyi ? 'age' : 'raid'); onClose = null;
+  modal(`<h2>${iyi ? 'Vadi senin' : 'Savaş bitti'}</h2><p>${iyi ? b.neden === 'cember' ? 'Çember beş dakika ayakta kaldı. Öbür klanlar taşların önünde diz çöktü.' : 'Vadide yanan son ocak senin.' : b.neden === 'cember' ? `${esc(ad)} çemberini korudu ve vadiyi aldı.` : `Vadide yanan son ocak ${esc(ad)} klanının.`} Savaş ${Math.round(b.t / 60)} dakika sürdü.</p>${tablo()}${mac.misafir ? '' : '<button class="btn go" data-a="yeni">Yeni savaş</button>'}<button class="btn mid" data-a="bas">Giriş ekranı</button>`, { yeni() { basaDon(); savasKur(); }, bas: basaDon }, 1);
 }
-function elendin() { store.set(KEYS2, ''); modal(`<h2>Ocağın söndü</h2><p>Klan dağıldı, ama savaş sürüyor.</p>${tablo()}<button class="btn go" data-a="close">Savaşı izle</button><button class="btn mid" data-a="bas">Giriş ekranı</button>`, { bas: basaDon }, 1); }
-function basaDon() { onClose = null; started = false; G.pend = null; close(); ui.sel.clear(); $('title').hidden = false; paint(); nav(store.get(KEY)); }
+function elendin() { if (!macAc()) store.set(KEYS2, ''); modal(`<h2>Ocağın söndü</h2><p>Klan dağıldı, ama savaş sürüyor.${mac.kur ? ' Oyunu senin bilgisayarın yürütüyor: çıkarsan herkes için durur.' : ''}</p>${tablo()}<button class="btn go" data-a="close">Savaşı izle</button><button class="btn mid" data-a="bas">Giriş ekranı</button>`, { bas: basaDon }, 1); }
+function basaDon() { if (macAc()) { if (mac.kur) persist(false); macKapat(1); } bekliyor = 0; saatYaz(false, 1); onClose = null; started = false; G.pend = null; close(); ui.sel.clear(); $('title').hidden = false; paint(); nav(store.get(KEY)); }
 function start(s) {
   if (known) cloudOk = true;
   $('title').hidden = true; ac(); let got = null, fresh = !s;
@@ -555,7 +592,7 @@ initRender(C); const paint = () => { if (started) return; drawTitle($('title').f
 gzBasla(() => { titC = null; for (const k in icons) delete icons[k]; rev++; if (started) { hud(); panel(); } else if (calm) paint(); });   // görseller gelince her şey yeniden çizilir
 function nav(s) {
   let info = ''; try { if (s) { const o = JSON.parse(s); info = `${SITES[o.site].n}, ${1 + Math.floor(o.t / DAY)}. gün`; } } catch { s = null; }
-  $('nav').innerHTML = s ? `<button class="btn go" id="cont">Devam et: ${esc(info)}</button><button class="btn" id="fresh">Baştan yeni oyun</button>` : '<button class="btn go" id="fresh">Oyuna başla</button>'; $('nav').insertAdjacentHTML('beforeend', '<button class="btn" id="bCode">Kayıt koduyla devam et</button>'); $('bCode').onclick = codeIn; $('nav').insertAdjacentHTML('beforeend', `<button class="btn" id="bSavas">${store.get(KEYS2) ? 'Klan savaşına dön' : 'Klan savaşı'}</button>`); $('bSavas').onclick = () => store.get(KEYS2) ? savasDon() : savasKur();
+  $('nav').innerHTML = s ? `<button class="btn go" id="cont">Devam et: ${esc(info)}</button><button class="btn" id="fresh">Baştan yeni oyun</button>` : '<button class="btn go" id="fresh">Oyuna başla</button>'; $('nav').insertAdjacentHTML('beforeend', '<button class="btn" id="bCode">Kayıt koduyla devam et</button>'); $('bCode').onclick = codeIn; $('nav').insertAdjacentHTML('beforeend', `<button class="btn" id="bSavas">${store.get(KEYS2) ? 'Klan savaşına dön' : 'Klan savaşı'}</button>`); $('bSavas').onclick = () => store.get(KEYS2) ? savasDon() : savasKur(); const od = /^#mac=([a-z0-9]{10})$/.exec(location.hash); if (od && MAC_AC && !started) { $('nav').insertAdjacentHTML('afterbegin', '<button class="btn go" id="bMac">Canlı maça katıl</button>'); $('bMac').onclick = () => davet(od[1]); if (!nav.gor) { nav.gor = 1; davet(od[1]); } }
   if (s) $('cont').onclick = () => start(s); let sure = !s; $('fresh').onclick = e => { if (!sure) { sure = true; e.target.textContent = 'Kayıt silinir, emin misin?'; return; } start(null); };
 }
 function boot(d) {
@@ -569,5 +606,6 @@ function boot(d) {
 if (hot?.ready) hot.ready(boot); else boot(hot?.data);
 $('ver').textContent = 'Beta ' + VER.replace('-beta', '');
 new ResizeObserver(() => document.documentElement.style.setProperty('--ust', document.getElementById('top').getBoundingClientRect().bottom + 'px')).observe(document.getElementById('top'));   // telefonda üst çubuk iki üç satıra çıkabilir
+addEventListener('hashchange', () => { nav.gor = 0; if (!started) nav(store.get(KEY)); });
 window.__tt = { mz, encode, decode, info, ui, select, start, toScr, tap, go, get G() { return G; } };
 }

@@ -47,7 +47,7 @@ function ilkBag(t) { const k = KLAR.find(k => k.t === t); BEN = YER = t; G = k.G
 
 // ---- ana adım ----
 function tickSavas(dt) {
-  if (G.bitti) return; G.t += dt; tickN++; const wasDark = G.nt, KO = new Map(), DG = []; for (const k of KLAR) KO.set(k.t, []);
+  if (G.bitti) return; if (mac.misafir) return macTick(dt); G.t += dt; tickN++; const wasDark = G.nt, KO = new Map(), DG = []; for (const k of KLAR) KO.set(k.t, []);
   for (const u of G.units) { u.px = u.x; u.py = u.y; (KO.get(u.team) || DG).push(u); }
   KLAR.forEach((k, i) => {
     if (k.oldu) return; gec(k.t); budget = 9; const ofs = tickN + i * 2;
@@ -63,13 +63,14 @@ function tickSavas(dt) {
   if (G.nt && !wasDark) { const n = Math.min(12, (1 + (dayN() >> 1)) * kSag().length); for (let i = 0; i < n; i++) addUnit('kurt', ...edgePos(13, 34), 2); emit('night'); }
   if (!G.nt && wasDark) { emit('day', dayN()); if (G.finds.length < 3 * KB) addFind(); if (G.units.filter(u => u.team === 2).length < 22 * KB * KB) for (let i = 0; i < 3 * KB; i++) spawnHerd(); }
 }
-const duyur = (s, bad, ses) => { const e = BEN; gec(YER); emit('duyuru', { s, bad, ses }); gec(e); };
+// herkes haberi kendi gözünden duyar: f(takım) -> [yazı, kötü mü]
+const duyur = (f, ses) => { const [s, bad] = f(YER); ile(YER, () => emit('duyuru', { s, bad, ses })); if (mac.kur) for (const k of KLAR) if (k.uz && !k.kop) { const [s, bad] = f(k.t); mac.e.push([k.t, 'duyuru', { s, bad, ses }]); } };
 // on iki dikilitaşlı çemberi beş dakika ayakta tutan kazanır
 function cember(k) {
   if (pillars() >= 12 && temple()) {
-    if (!G.kut) { G.kut = KUT; const b = temple(); for (const o of KLAR) if (o !== k) for (let y = -3; y < 8; y++) for (let x = -3; x < 8; x++) if (inb(b.x + x, b.y + y)) o.G.exp[ix(b.x + x, b.y + y)] = 1; duyur(k.t === YER ? 'Çember tamamlandı! Tapınağı beş dakika korursan vadi senin.' : `${k.ad} çemberi tamamladı. Beş dakika içinde tapınağını yıkmazsanız vadi onun olur.`, dost(k.t, YER) ? 0 : 1, 1); }
-    else if (--G.kut <= 0) { G.kut = 0; kazandi(k.t, 'cember'); } else if (G.kut === 60) duyur(`${k.ad} çemberi için son bir dakika.`, dost(k.t, YER) ? 0 : 1, 1);
-  } else if (G.kut) { G.kut = 0; duyur(`${k.ad} tapınağı yıkıldı, geri sayım durdu.`, dost(k.t, YER) ? 1 : 0, 1); }
+    if (!G.kut) { G.kut = KUT; const b = temple(); for (const o of KLAR) if (o !== k) for (let y = -3; y < 8; y++) for (let x = -3; x < 8; x++) if (inb(b.x + x, b.y + y)) o.G.exp[ix(b.x + x, b.y + y)] = 1; duyur(t => [k.t === t ? 'Çember tamamlandı! Tapınağı beş dakika korursan vadi senin.' : dost(k.t, t) ? `Müttefikin ${k.ad} çemberi tamamladı. Tapınağını beş dakika koruyun.` : `${k.ad} çemberi tamamladı. Beş dakika içinde tapınağını yıkmazsanız vadi onun olur.`, dost(k.t, t) ? 0 : 1], 1); }
+    else if (--G.kut <= 0) { G.kut = 0; kazandi(k.t, 'cember'); } else if (G.kut === 60) duyur(t => [`${k.ad} çemberi için son bir dakika.`, dost(k.t, t) ? 0 : 1], 1);
+  } else if (G.kut) { G.kut = 0; duyur(t => [`${k.ad} tapınağı yıkıldı, geri sayım durdu.`, dost(k.t, t) ? 1 : 0], 1); }
 }
 function kazandi(t, neden) { if (G.bitti) return; G.bitti = { tk: TAKIM[t], neden, t: Math.round(G.t) }; const e = BEN; gec(YER); emit('savasBitti', G.bitti); gec(e); }
 // ocağı sönen klan dağılır, ambarının üçte biri yıkana kalır
@@ -77,7 +78,7 @@ function ocakYikildi(t, by) {
   const k = G.kl[t]; if (k.oldu) return; k.oldu = 1; const g = by && klan(by.team) ? gOf(by.team) : null; if (g) for (const r of RES) g.res[r] += Math.round(G.res[r] / 3);
   const e = BEN; gec(t); for (const b of G.blds.filter(b => b.team === t)) { b.hp = 0; emit('fx', { t: 'puff', x: b.x + b.s / 2, y: b.y + b.s / 2, r: 50 }); rmBld(b); }
   for (const u of G.units.filter(u => u.team === t)) { u.hp = 0; G.units.splice(G.units.indexOf(u), 1); G.by.delete(u.id); } G.ins = []; G.kut = 0; gec(e);
-  duyur(t === YER ? 'Ocağın söndü, klan dağıldı.' : `${k.ad} ocağı söndü. Klan vadiden çekildi.`, dost(t, YER) ? 1 : 0, 1);
+  duyur(q => [t === q ? 'Ocağın söndü, klan dağıldı.' : `${k.ad} ocağı söndü. Klan vadiden çekildi.`, dost(t, q) ? 1 : 0], 1);
   const L = new Set(kSag().map(k => TAKIM[k.t])); if (L.size === 1) kazandi(kSag()[0].t, 'ocak'); else if (t === YER) ile(YER, () => { G.exp.fill(1); G.vis.fill(1); emit('elendin'); });
 }
 function yagma(t) { const g = gOf(t.team); for (const r of ['food', 'wood']) { const a = Math.min(4, g.res[r]); g.res[r] -= a; G.res[r] += a; } if (!(g.lootT > G.t)) { g.lootT = G.t + 40; ile(t.team, () => emit('loot')); } }
@@ -134,11 +135,11 @@ function botDusun(k) {
 // ---- kayıt ----
 const bitYaz = a => { let s = ''; for (let i = 0; i < a.length; i += 6) { let v = 0; for (let j = 0; j < 6; j++) v |= (a[i + j] ? 1 : 0) << j; s += String.fromCharCode(48 + v); } return s; }, bitOku = (s, a) => { for (let i = 0; i < a.length; i++) a[i] = (s.charCodeAt(i / 6 | 0) - 48) >> (i % 6) & 1; return a; };
 const birimYaz = ({ path, tt, px, py, bk, dt, ...u }) => ({ ...u, x: +u.x.toFixed(2), y: +u.y.toFixed(2), hp: +u.hp.toFixed(1), w: 0 });
-function savasYaz() {
+function savasYaz(tam) {
   const o = G, d = []; o.node.forEach((n, i) => { if (n) d.push([i, n.t, Math.round(n.a), n.m, n.e || 0]); });
   return JSON.stringify({
-    s: 1, yer: YER, at: Date.now(), n: N, seed: o.seed, site: o.site, t: o.t, id: o.id, nt: o.nt, bitti: o.bitti, fords: o.fords, finds: o.finds, ocak: OCAK, takim: TAKIM, units: o.units.map(birimYaz), blds: o.blds, nodes: d,
-    kl: KLAR.map(k => { const { exp, vis, ins, ...g } = k.G, own = {}; for (const f in g) if (Object.prototype.hasOwnProperty.call(k.G, f)) own[f] = g[f]; return { t: k.t, ad: k.ad, bot: k.bot, zor: k.zor, oldu: k.oldu, x: k.x, y: k.y, exp: bitYaz(exp), ins: ins.map(birimYaz), g: own }; }),
+    s: 1, ...(mac.kur && !tam ? { mac: { oda: mac.oda, k: mac.koltuk.filter(k => k.id).map(k => [k.t, k.id]) } } : {}), yer: YER, at: Date.now(), n: N, seed: o.seed, site: o.site, t: o.t, id: o.id, nt: o.nt, bitti: o.bitti, fords: o.fords, finds: o.finds, ocak: OCAK, takim: TAKIM, units: o.units.map(birimYaz), blds: o.blds, nodes: d,
+    kl: KLAR.map(k => { const { exp, vis, ins, ...g } = k.G, own = {}; for (const f in g) if (Object.prototype.hasOwnProperty.call(k.G, f)) own[f] = g[f]; return { t: k.t, ad: k.ad, bot: k.bot, zor: k.zor, oldu: k.oldu, uz: k.uz, kop: k.kop, x: k.x, y: k.y, exp: bitYaz(exp), ins: ins.map(birimYaz), g: own }; }),
   });
 }
 function savasOku(str) {
@@ -150,5 +151,5 @@ function savasOku(str) {
   for (const u of o.units) { u.tt = rnd(9); o.by.set(u.id, u); if (u.st === 'move' || u.st === 'amove') u.st = 'idle'; }
   for (let i = 0; i < N * N; i++) setBlk(i); suBak(); buildHeight(); ortak(o);
   for (const { exp, ins, g, ...k } of j.kl) { for (const u of ins) u.tt = rnd(9); klanKur(o, k, { ...g, ins, exp: bitOku(exp, new Uint8Array(N * N)), vis: new Uint8Array(N * N) }); }
-  ilkBag(j.yer); for (const k of KLAR) if (!k.oldu) { gec(k.t); reveal(); flood(); } gec(YER); if (G.kl[YER].oldu) G.vis.fill(1);
+  ilkBag(j.yer); for (const k of KLAR) if (!k.oldu) { gec(k.t); reveal(); flood(); } gec(YER); if (G.kl[YER].oldu) G.vis.fill(1); return j;
 }

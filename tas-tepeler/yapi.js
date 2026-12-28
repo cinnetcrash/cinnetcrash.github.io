@@ -106,7 +106,7 @@ function stokCiz(c, x, y) {
 }
 function ambarCiz(c, x, y) { const n = kat(G.res.food, 20, 90, 200, 400, 800, 1500); if (n) blit(c, BS.erzak(n), x, y + 3); }
 // ocak ve ateş yeri: taş çember, alev, üstünde çatı
-function catiCiz(c, x, y, s, on) { const k = klanSpr(BS.cati(evK(gOf(KT).age), on), KT); c.save(); c.translate(x, y); c.scale(s, s); c.drawImage(far ? k.l : k.c, -k.ox, -k.oy, k.w, k.h); c.restore(); }
+function catiCiz(c, x, y, s, on) { const k = klanSpr(BS.cati(evK(gOf(KT).age), on), KT, 'cati'); c.save(); c.translate(x, y); c.scale(s, s); c.drawImage(far ? k.l : k.c, -k.ox, -k.oy, k.w, k.h); c.restore(); }
 function balikCiz(c, x, y, i, t) {
   const p = calm ? 0 : t * .5 + i; c.save(); c.globalAlpha = .75; const s = NS.balik(); c.translate(x + Math.sin(p) * 7, y + Math.cos(p * .8) * 3); c.scale(Math.cos(p) > 0 ? 1 : -1, 1); blit(c, s, 0, 0); c.restore();
   const q = calm ? .5 : (t * .55 + i * .37) % 1; c.strokeStyle = `rgba(230,246,240,${.7 * (1 - q)})`; c.lineWidth = 1.4; c.beginPath(); c.ellipse(x + (i % 5 - 2) * 4, y + (i % 3 - 1) * 4, 4 + q * 15, 2 + q * 7, 0, 0, 7); c.stroke();

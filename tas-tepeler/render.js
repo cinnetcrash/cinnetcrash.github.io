@@ -278,14 +278,30 @@ const yukR = u => u.ml || (u.cr === 'food' ? 'meyve' : u.cr);   // sırttaki yü
 const alet = u => u.st !== 'gather' ? '' : u.ml === 'balik' ? 'b' : u.cr === 'su' || u.ml === 'un' || u.ml === 'ekmek' || u.ml === 'sarap' || u.ml === 'elma' || u.ml === 'meyve' ? 'e' : u.cr === 'food' ? 'f' : '';   // elindeki: zıpkın, boş el, orak, balta
 // klan savaşı: yapılar klanın renginde, birimin ayağında renkli halka
 const isikli = b => (dost(b.team, BEN) || G.exp[ix(b.x, b.y)]) && bLight(b), gorur = k => dost(k.t, BEN) || G.exp[ix(k.x, k.y)];
-// yapının sazı, ahşabı ve kerpici klan rengine döner; taş az boyanır, ışık gölge aynı kalır
-const KBOYA = new WeakMap(); const TASY = { duvar: .4, kapi: .4, kule: .4, bahce: 0, agil: .4 }; let KT = -1;   // KT: o an çizilen yapının klanı
-function klanSpr(s, t, en = .6) {
-  if (!G.kl || !klan(t) || !s || !en) return s; let m = KBOYA.get(s); if (!m) KBOYA.set(s, m = {}); if (m[t]) return m[t];
-  if (t === 3) en *= 1.25;   // sarı sazın üstünde mavi griye kaçmasın
-  const R = [1, 3, 5].map(i => parseInt(RENK[t][0].slice(i, i + 2), 16)), lr = R[0] * .3 + R[1] * .59 + R[2] * .11, boya = c => {
-    const o = mk(c.width, c.height), x = o.getContext('2d'); x.drawImage(c, 0, 0); const im = x.getImageData(0, 0, o.width, o.height), d = im.data;
-    for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 9) continue; const a = d[i], b = d[i + 1], e = d[i + 2], mx = Math.max(a, b, e), st = mx ? (mx - Math.min(a, b, e)) / mx : 0, k = clamp((st - .1) * 3.2 * en, .1, en) * Math.min(1, mx / 60), v = (a * .3 + b * .59 + e * .11) / lr * .86; for (let j = 0; j < 3; j++) d[i + j] += (Math.min(255, R[j] * v) - d[i + j]) * k; }
+// Yapının kendi rengi kalır; klan rengi çatıda ya da duvarda, yapının çizgisini izleyen ince bir kuşaktır.
+// [kalınlık, sol x, y, orta x, y, sağ x, y] kırık çizgi; [kalınlık, 'y', x, y, rx, ry, başı, sonu] öne bakan yay
+const SERIT = {
+  ev0: [[6, 'y', 0, -32, 29, 10]], ev1: [[6, 'y', 0, -30, 36, 16, -.3, 3.44]], ev2: [[5, -49, -27, 0, -2, 49, -27]], ev3: [[4, -53, -26, 0, 0, 53, -26], [4, -20, -53, 16, -35, 51, -52]], ev4: [[7, -48, -57, 1, -33, 48, -57]],
+  cati: [[8, 'y', 0, -78, 55, 25, -.3, 3.44]], ambar: [[6, 'y', 0, -41, 32, 15, -.3, 3.44]], silahlik: [[6, -43, -40, 1, -19, 44, -39]], atolye: [[6, -41, -38, 1, -18, 40, -38]], sirahane: [[6, -41, -34, 1, -13, 41, -33]],
+  avkampi: [[6, 'y', 0, -26, 14, 5]], degirmen: [[5, -46, -25, 0, -2, 46, -24]], firin: [[5, 'y', 1, -20, 21.5, 8]], ahir: [[6, -52, -53, -8, -31, 38, -9]], agil: [[5, 20, -29, 38, -20, 58, -10]], stok: [[5, -90, -5, 0, 39, 90, -5]],
+  tapwall: [[7, 'y', 0, -13, 130, 60, 0, 1.29], [7, 'y', 0, -13, 130, 60, 1.85, 3.14]],
+  duvar0: [[4, -36, -14, 0, 4, 36, -14]], duvar1: [[4, -36, -21, 0, -3, 36, -21]], duvar2: [[4, -36, -20, 0, -2, 36, -20]], duvar3: [[4, -36, -23, 0, -5, 36, -23]], duvar4: [[4, -36, -23, 0, -5, 36, -23]],
+  kapi0: [[4, -33, -34, 1, -17, 34, -34]], kapi1: [[4, -36, -35, 0, -17, 36, -35]], kapi2: [[4, -36, -37, 0, -19, 36, -37]], kapi3: [[4, -36, -42, 0, -24, 36, -42]], kapi4: [[4, -36, -42, 0, -24, 36, -42]],
+  kule0: [[5, -27, -89, 0, -77, 28, -90]], kule1: [[5, -29, -94, 0, -80, 29, -94]], kule2: [[5, -30, -101, 0, -86, 29, -101]], kule3: [[5, -36, -76, 0, -58, 36, -76]], kule4: [[5, -36, -76, 0, -58, 36, -76]],
+};
+const KBOYA = new WeakMap(); let KT = -1;   // KT: o an çizilen yapının klanı
+const seritAd = k => k === 'kulube' ? 'ev' + evK(gOf(KT).age) : B[k].kad ? k + kad(gOf(KT).age) : k;
+function klanSpr(s, t, ad) {
+  const S = SERIT[ad]; if (!G.kl || !klan(t) || !s || !S) return s; let m = KBOYA.get(s); if (!m) KBOYA.set(s, m = {}); if (m[t]) return m[t];
+  const R = [1, 3, 5].map(i => parseInt(RENK[t][0].slice(i, i + 2), 16)), bez = ad.startsWith('kule'), boya = c => {
+    const o = mk(c.width, c.height), x = o.getContext('2d'), q = mk(c.width, c.height), y = q.getContext('2d'), z = c.width / s.w; x.drawImage(c, 0, 0); y.scale(z, z); y.translate(s.ox, s.oy);
+    const yol = (L, h) => { y.lineWidth = h; y.beginPath(); if (L[1] === 'y') y.ellipse(L[2], L[3], L[4], L[5], 0, L[6] || 0, L[7] || Math.PI); else { y.moveTo(L[1], L[2]); y.lineTo(L[3], L[4]); y.lineTo(L[5], L[6]); } y.stroke(); };
+    for (const L of S) { y.strokeStyle = '#00f'; yol(L, L[0] + 1.6); y.strokeStyle = '#f00'; yol(L, L[0]); }   // kırmızı: kuşak, mavi: açık renk kenarı
+    const im = x.getImageData(0, 0, o.width, o.height), d = im.data, e = y.getImageData(0, 0, o.width, o.height).data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 120) continue; const kz = bez && d[i] > 70 && d[i] > d[i + 1] * 2.1 && d[i] > d[i + 2] * 2, k = kz ? 1 : e[i + 3] / 255; if (k < .02) continue; const ic = kz ? 1 : e[i] / Math.max(1, e[i] + e[i + 2]), v = kz ? d[i] / 170 : .26 + (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / 205;
+      for (let j = 0; j < 3; j++) d[i + j] += (Math.min(255, (R[j] * ic + [246, 232, 200][j] * (1 - ic)) * v) - d[i + j]) * k * .94;
+    }
     x.putImageData(im, 0, 0); return o; };
   return m[t] = { ...s, c: boya(s.c), l: boya(s.l) };
 }
@@ -543,7 +559,7 @@ function draw(ui) {
       const g = gOf(o.team); KT = o.team;
       if (ui.sel.has(o.id)) { c.strokeStyle = !dost(o.team, BEN) ? '#ff5a3c' : '#fff3c8'; c.lineWidth = 2; const s = o.s * TW, q = s / 2; c.beginPath(); c.moveTo(x, y - q); c.lineTo(x + s, y); c.lineTo(x, y + q); c.lineTo(x - s, y); c.closePath(); c.stroke(); }
       if (o.prog < 1) { const s = o.s * TW; poly(c, 'rgba(120,84,48,.55)', x, y - s / 2, x + s, y, x, y + s / 2, x - s, y); c.save(); c.globalAlpha = .3 + .7 * o.prog; }
-      if (o.k === 'tapinak') drawTemple(c, x, y, o.prog, o.prog >= 1 ? g.tot : []); else if (o.k === 'tarla') blit(c, BS.tarla(o.prog < 1 ? 0 : o.wk0 ? 2 : 1), x, y); else blit(c, klanSpr(bSpr(o), o.team, TASY[o.k]), x, y);
+      if (o.k === 'tapinak') drawTemple(c, x, y, o.prog, o.prog >= 1 ? g.tot : []); else if (o.k === 'tarla') blit(c, BS.tarla(o.prog < 1 ? 0 : o.wk0 ? 2 : 1), x, y); else blit(c, klanSpr(bSpr(o), o.team, seritAd(o.k)), x, y);
       if (o.prog < 1) { c.restore(); bar(c, x, y - o.s * 14 - 14, 44, o.prog, '#ffc23d'); }
       if (o.prog >= 1 && (o.k === 'stok' || o.k === 'ambar')) ile(o.team, () => o.k === 'stok' ? stokCiz(c, x, y) : ambarCiz(c, x, y));
       if (o.k === 'ocak' && g.lit) { catiCiz(c, x, y, 1, 0); flame(c, x, y + 2, g.res.wood > 0 || dark() < .5 ? 1.05 : .5, t); catiCiz(c, x, y, 1, 1); }
@@ -571,7 +587,7 @@ function draw(ui) {
   if (t - fogOld > .25) { fogOld = t; fogUpdate(); }
   c.imageSmoothingEnabled = true; c.drawImage(fogW, -N * TW, 0, 2 * N * TW, 2 * N * TH);
   // yerleştirme hayaleti
-  if (ui.ghost) { const { k, x, y } = ui.ghost, s = B[k].s, ok = canPlace(k, x, y) && can(B[k].c), [a, b] = iso(x + s / 2, y + s / 2), q = s * TW; poly(c, ok ? 'rgba(190,220,90,.45)' : 'rgba(230,60,30,.5)', a, b - q / 2, a + q, b, a, b + q / 2, a - q, b); c.globalAlpha = .75; KT = BEN; if (k === 'tapinak') drawTemple(c, a, b, 1, []); else blit(c, k === 'tarla' ? BS.tarla(2) : klanSpr(bSpr({ k, id: 0, team: BEN }), BEN), a, b); c.globalAlpha = 1; }
+  if (ui.ghost) { const { k, x, y } = ui.ghost, s = B[k].s, ok = canPlace(k, x, y) && can(B[k].c), [a, b] = iso(x + s / 2, y + s / 2), q = s * TW; poly(c, ok ? 'rgba(190,220,90,.45)' : 'rgba(230,60,30,.5)', a, b - q / 2, a + q, b, a, b + q / 2, a - q, b); c.globalAlpha = .75; KT = BEN; if (k === 'tapinak') drawTemple(c, a, b, 1, []); else blit(c, k === 'tarla' ? BS.tarla(2) : klanSpr(bSpr({ k, id: 0, team: BEN }), BEN, seritAd(k)), a, b); c.globalAlpha = 1; }
   if (ui.one && ui.one.ra) { const [a, b] = iso(...ui.one.ra); line(c, '#6b4320', 2, a, b, a, b - 24); poly(c, '#d8402c', a, b - 24, a + 14, b - 19, a, b - 14); }
   // gün batımı ve gece
   const dk = dark(); c.setTransform(1, 0, 0, 1, 0, 0);
